@@ -3,6 +3,8 @@
 粘贴一个 GitHub 链接，自动识别链接类型，按类型匹配可用的镜像通道并测速，用内置下载器完成下载。
 单文件绿色程序（`MirrorSpeed.exe`），Windows 10/11 x64 双击即可运行，无需安装 .NET。
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-2F6BFF.svg)](LICENSE)
+
 ![icon](Assets/icon256.png)
 
 ## 功能
@@ -95,3 +97,7 @@ makensis /INPUTCHARSET UTF8 installer\MirrorSpeed.nsi
 - 第三方免费镜像随时可能失效或限速；测速只代表当时的连通性，实际速度以下载为准，失败时下载器会自动切换通道。
 - Gist、仓库与 Release 信息依赖 GitHub API 的匿名额度（每小时 60 次）；受限时会优先尝试带 API 能力的镜像。
 - 未签名的自发布 exe 可能触发 SmartScreen 提示，选择「仍要运行」即可。
+
+## 许可证
+
+本项目基于 [MIT License](LICENSE) 开源，Copyright © 2026 ThinkCX。
