@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-25",
+  "description": "MirrorSpeed 默认镜像列表。字段：name / prefix / release / raw / archive / clone / gist / api / note",
+  "mirrors": [
+    { "id": "xsadwsd", "name": "xsadwsd", "prefix": "https://xsadwsd.kdns.fr/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": false, "note": "全能 · 实测下载与克隆都快（Release 速度可能波动）" },
+    { "id": "gh-noki", "name": "gh.noki", "prefix": "https://gh.noki.icu/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": true, "note": "全能 · 支持 API 与克隆" },
+    { "id": "fastgit-cc", "name": "fastgit.cc", "prefix": "https://fastgit.cc/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": false, "note": "全能 · 下载与克隆均可用" },
+    { "id": "gh-monlor", "name": "gh.monlor", "prefix": "https://gh.monlor.com/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": false, "gist": true, "api": false, "note": "Release 下载速度快" },
+    { "id": "gh-proxy-org", "name": "gh-proxy.org", "prefix": "https://gh-proxy.org/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": false, "gist": true, "api": true, "note": "Release 下载速度快 · 支持 API" },
+    { "id": "glowp", "name": "glowp", "prefix": "https://hub.glowp.xyz/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": false, "note": "全能备用" },
+    { "id": "gh-proxy-com", "name": "gh-proxy", "prefix": "https://gh-proxy.com/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": true, "note": "老牌公益镜像 · 支持克隆与 API" },
+    { "id": "blfrp", "name": "blfrp", "prefix": "https://g.blfrp.cn/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": false, "note": "全能备用" },
+    { "id": "tvv-tw", "name": "tvv.tw", "prefix": "https://tvv.tw/", "enabled": true, "release": false, "raw": true, "archive": true, "clone": true, "gist": true, "api": true, "note": "克隆与 API 备用（Release 下载不可用）" }
+  ]
+}

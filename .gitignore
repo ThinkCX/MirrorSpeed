@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+dist/
+
+# IDE / user files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.swp
+*~
+
+# Test / local artifacts
+TestResults/
+*.log
+*.part
