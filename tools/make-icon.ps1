@@ -36,15 +36,6 @@ function Render-Icon([int]$size, [double]$cornerRatio = 0.225) {
     $g.SetClip($path)
     $g.DrawImage($master, (New-Object System.Drawing.Rectangle(0, 0, $size, $size)))
     $g.ResetClip()
-
-    # subtle inner stroke so the tile keeps its edge on dark backgrounds
-    if ($size -ge 24) {
-        $inset = [single]([Math]::Max(0.5, $size * 0.007))
-        $stroke = New-RoundedPath $inset $inset ($size - 2 * $inset) ($size - 2 * $inset) ([single]([Math]::Max(1, $radius - $inset)))
-        $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(56, 255, 255, 255), [single]([Math]::Max(1, $size * 0.0065)))
-        $g.DrawPath($pen, $stroke)
-        $pen.Dispose(); $stroke.Dispose()
-    }
     $path.Dispose()
     $g.Dispose()
     return $bmp

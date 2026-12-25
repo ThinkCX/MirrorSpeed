@@ -6,7 +6,7 @@ Unicode true
 !define ROOT "${__FILEDIR__}\.."
 
 !define APP_NAME "MirrorSpeed"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "1.0.1"
 !define APP_EXE "MirrorSpeed.exe"
 !define APP_REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MirrorSpeed"
 
@@ -22,7 +22,7 @@ ShowUninstDetails show
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "FileDescription" "${APP_NAME} 安装程序"

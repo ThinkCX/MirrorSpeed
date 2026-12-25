@@ -36,7 +36,7 @@
 
 ## 安装版与绿色版
 
-- **安装版**：`MirrorSpeed-Setup-1.0.0.exe`。中文安装向导，按当前用户安装（默认 `%LocalAppData%\Programs\MirrorSpeed`，无需管理员权限），自动创建开始菜单与桌面快捷方式，并注册到「设置 → 应用」；卸载时会询问是否同时删除配置与历史记录（不会删除已下载的文件）。
+- **安装版**：`MirrorSpeed-Setup-1.0.1.exe`。中文安装向导，按当前用户安装（默认 `%LocalAppData%\Programs\MirrorSpeed`，无需管理员权限），自动创建开始菜单与桌面快捷方式，并注册到「设置 → 应用」；卸载时会询问是否同时删除配置与历史记录（不会删除已下载的文件）。
 - **绿色版**：`MirrorSpeed.exe`。单文件自包含，放到任意目录双击即可运行；配置与历史记录保存在 `%AppData%\MirrorSpeed`。
 
 ## 使用
@@ -86,7 +86,7 @@ makensis /INPUTCHARSET UTF8 installer\MirrorSpeed.nsi
   - `Services/`：`GitHubLinkParser`、`DefaultMirrors`、`ChannelBuilder`、`GitHubApiService`、`HealthCheckService`、`DownloadManager`、`MirrorUpdateService`、`SettingsService`、`Formats`
   - `ViewModels/`：`ChannelViewModel`、`AssetViewModel`、`DownloadTask`、`MirrorRowViewModel`
   - `MainWindow.xaml(.cs)`、`MainWindow.Analyze.cs`、`MainWindow.Settings.cs`：界面与交互
-  - `Themes/Theme.xaml`、`Controls/SmoothScroll.cs`：主题与平滑滚动
+  - `Themes/Theme.xaml`、`Controls/NeuSurface.cs`、`Controls/SmoothScroll.cs`：灰白 Neumorphism 主题（纯色点缀）、柔和阴影容器与平滑滚动
   - `Assets/`：`icon256.png`、`app.ico`、`icon-master.png`（图标源图；`tools/make-icon.ps1` 可重新生成前两者）、`mirrors.json`
   - `tests/MirrorSpeed.Tests/`：控制台测试（解析器 / 通道构建 / 设置 / 在线 API / 测速 / 下载器）
 

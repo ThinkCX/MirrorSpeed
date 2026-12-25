@@ -9,11 +9,11 @@ public enum DownloadStatus { Queued, Downloading, Completed, Failed, Canceled }
 
 public sealed class DownloadTask : ObservableObject
 {
-    private static readonly Brush QueuedBrush = Freeze(Color.FromRgb(0x9A, 0xA8, 0xCC));
-    private static readonly Brush ActiveBrush = Freeze(Color.FromRgb(0x7C, 0x9C, 0xFF));
-    private static readonly Brush SuccessBrush = Freeze(Color.FromRgb(0x3D, 0xDC, 0x97));
-    private static readonly Brush DangerBrush = Freeze(Color.FromRgb(0xF8, 0x71, 0x71));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(0xF5, 0xB8, 0x4A));
+    private static readonly Brush QueuedBrush = Freeze(Color.FromRgb(0x8A, 0x91, 0x9C));
+    private static readonly Brush ActiveBrush = Freeze(Color.FromRgb(0x2F, 0x6B, 0xFF));
+    private static readonly Brush SuccessBrush = Freeze(Color.FromRgb(0x12, 0xB7, 0x6A));
+    private static readonly Brush DangerBrush = Freeze(Color.FromRgb(0xF0, 0x44, 0x38));
+    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(0xF7, 0x90, 0x09));
 
     private DownloadStatus _status = DownloadStatus.Queued;
     private string _statusText = "排队中";

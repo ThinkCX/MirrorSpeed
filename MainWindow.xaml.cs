@@ -259,13 +259,9 @@ public partial class MainWindow : Window
 
     private Brush Res(string key) => (Brush)FindResource(key);
 
-    private static Brush GradientBrush(string from, string to, bool horizontal = false)
+    private static Brush SolidBrush(string hex)
     {
-        var b = new LinearGradientBrush(
-            (Color)ColorConverter.ConvertFromString(from),
-            (Color)ColorConverter.ConvertFromString(to),
-            new Point(0, 0),
-            horizontal ? new Point(1, 0) : new Point(1, 1));
+        var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
         b.Freeze();
         return b;
     }
@@ -325,16 +321,25 @@ public partial class MainWindow : Window
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 360, VerticalAlignment = VerticalAlignment.Center
             });
 
+            var shadow = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = Color.FromRgb(0x5E, 0x68, 0x78),
+                BlurRadius = 20,
+                ShadowDepth = 5,
+                Direction = 135,
+                Opacity = 0.32
+            };
             var border = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(0xF7, 0x15, 0x20, 0x3E)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x2C, 0x3C, 0x6C)),
+                Background = new SolidColorBrush(Color.FromRgb(0xF4, 0xF5, 0xF7)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(14, 10, 16, 10),
-                Margin = new Thickness(0, 0, 0, 8),
-                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 0, 0, 12),
+                HorizontalAlignment = HorizontalAlignment.Center,
                 Child = panel,
+                Effect = shadow,
                 RenderTransform = new TranslateTransform(0, -18),
                 Opacity = 0
             };

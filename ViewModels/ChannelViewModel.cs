@@ -8,10 +8,10 @@ public enum ChannelStatus { Unknown, Checking, Available, Failed }
 
 public sealed class ChannelViewModel : ObservableObject
 {
-    private static readonly Brush UnknownBrush = Freeze(Color.FromRgb(0x7C, 0x89, 0xA8));
-    private static readonly Brush CheckingBrush = Freeze(Color.FromRgb(0xF5, 0xB8, 0x4A));
-    private static readonly Brush AvailableBrush = Freeze(Color.FromRgb(0x3D, 0xDC, 0x97));
-    private static readonly Brush FailedBrush = Freeze(Color.FromRgb(0xF8, 0x71, 0x71));
+    private static readonly Brush UnknownBrush = Freeze(Color.FromRgb(0x8A, 0x91, 0x9C));
+    private static readonly Brush CheckingBrush = Freeze(Color.FromRgb(0xF7, 0x90, 0x09));
+    private static readonly Brush AvailableBrush = Freeze(Color.FromRgb(0x12, 0xB7, 0x6A));
+    private static readonly Brush FailedBrush = Freeze(Color.FromRgb(0xF0, 0x44, 0x38));
 
     private ChannelStatus _status = ChannelStatus.Unknown;
     private long _elapsedMs;
