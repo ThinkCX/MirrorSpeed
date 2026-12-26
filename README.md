@@ -52,4 +52,4 @@ makensis /INPUTCHARSET UTF8 "$((Resolve-Path installer\MirrorSpeed.nsi).Path)"
 
 ## 许可证
 
-本项目基于 [MIT License](LICENSE) 开源，Copyright © 2026 ThinkCX。
+本项目基于 [MIT License](LICENSE) 开源。
