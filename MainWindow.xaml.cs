@@ -31,7 +31,7 @@ public partial class MainWindow : Window
     private readonly SettingsService _settingsService = new();
     private readonly AppSettings _settings;
     private readonly GitHubApiService _api = new();
-    private readonly HealthCheckService _health = new();
+    private readonly ChannelProbeService _health = new();
     private readonly MirrorUpdateService _updater;
     private readonly DownloadManager _downloads;
     private readonly ObservableCollection<MirrorRowViewModel> _mirrorRows = new();
@@ -179,8 +179,8 @@ public partial class MainWindow : Window
         if (!_introPlayed)
         {
             _introPlayed = true;
-            if (HomeMark.Visibility == Visibility.Visible) AnimateIn(HomeMark, 0, 12, 520);
-            AnimateIn(SearchPanelWrap, 90);
+            if (HomeMark.Visibility == Visibility.Visible) AnimateIn(HomeMark, 0, 16, 560);
+            AnimateIn(SearchPanelWrap, 85, 16, 540);
         }
         Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -194,15 +194,11 @@ public partial class MainWindow : Window
         CancelAllHealth();
         try { _updateCts?.Cancel(); } catch { }
 
-        // 关闭时清理未完成任务的临时文件（避免残留 .part）
+        // 关闭时中止未完成任务并清理临时文件/分片（避免残留 .part / .parts）
         foreach (var task in _downloads.Tasks.ToList())
         {
             if (task.Status == DownloadStatus.Completed) continue;
-            _downloads.Cancel(task);
-            if (task.Status != DownloadStatus.Downloading)
-            {
-                try { if (File.Exists(task.PartPath)) File.Delete(task.PartPath); } catch { }
-            }
+            _downloads.Cancel(task, discardArtifacts: true);
         }
 
         _settingsService.Save(_settings);
@@ -266,9 +262,10 @@ public partial class MainWindow : Window
         return b;
     }
 
-    private static void AnimateIn(UIElement el, int delayMs, double offsetY = 16, int durationMs = 430)
+    private static bool MotionEnabled => SystemParameters.ClientAreaAnimation;
+
+    private static void AnimateIn(UIElement el, int delayMs, double offsetY = 14, int durationMs = 480)
     {
-        el.Opacity = 0;
         TranslateTransform tt;
         if (el.RenderTransform is TranslateTransform existing && !existing.IsFrozen) tt = existing;
         else
@@ -276,20 +273,29 @@ public partial class MainWindow : Window
             tt = new TranslateTransform();
             el.RenderTransform = tt;
         }
+        el.BeginAnimation(OpacityProperty, null);
+        tt.BeginAnimation(TranslateTransform.YProperty, null);
+        if (!MotionEnabled)
+        {
+            el.Opacity = 1;
+            tt.Y = 0;
+            return;
+        }
+
+        el.Opacity = 0;
         tt.Y = offsetY;
 
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(Math.Max(120, durationMs - 90)))
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(Math.Max(140, durationMs - 140)))
         {
             BeginTime = TimeSpan.FromMilliseconds(delayMs),
-            EasingFunction = ease
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
         el.BeginAnimation(OpacityProperty, fade);
 
         var slide = new DoubleAnimation(offsetY, 0, TimeSpan.FromMilliseconds(durationMs))
         {
             BeginTime = TimeSpan.FromMilliseconds(delayMs),
-            EasingFunction = ease
+            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut }
         };
         tt.BeginAnimation(TranslateTransform.YProperty, slide);
     }
@@ -302,63 +308,78 @@ public partial class MainWindow : Window
         {
             while (ToastHost.Children.Count >= 4) ToastHost.Children.RemoveAt(0);
 
-            var (glyph, brush) = kind switch
+            var (glyph, color) = kind switch
             {
-                ToastKind.Success => ("\uE73E", Res("SuccessBrush")),
-                ToastKind.Error => ("\uE783", Res("DangerBrush")),
-                _ => ("\uE946", Res("AccentBrush"))
+                ToastKind.Success => ("\uE73E", Color.FromRgb(0x30, 0xD1, 0x58)),
+                ToastKind.Error => ("\uE783", Color.FromRgb(0xFF, 0x45, 0x3A)),
+                _ => ("\uE946", Color.FromRgb(0x64, 0xD2, 0xFF))
             };
+            var iconBrush = new SolidColorBrush(color);
+            iconBrush.Freeze();
 
             var panel = new StackPanel { Orientation = Orientation.Horizontal };
             panel.Children.Add(new TextBlock
             {
                 Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 12.5,
-                Foreground = brush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 9, 0)
+                Foreground = iconBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 9, 0)
             });
             panel.Children.Add(new TextBlock
             {
-                Text = message, FontSize = 12.5, Foreground = Res("TextPrimaryBrush"),
+                Text = message, FontSize = 12.5, Foreground = Res("ToastTextBrush"),
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 360, VerticalAlignment = VerticalAlignment.Center
             });
 
             var shadow = new System.Windows.Media.Effects.DropShadowEffect
             {
-                Color = Color.FromRgb(0x5E, 0x68, 0x78),
-                BlurRadius = 20,
-                ShadowDepth = 5,
-                Direction = 135,
-                Opacity = 0.32
+                Color = Color.FromRgb(0x1D, 0x1D, 0x1F),
+                BlurRadius = 30,
+                ShadowDepth = 8,
+                Direction = 270,
+                Opacity = 0.28
             };
             var border = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0xF4, 0xF5, 0xF7)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)),
+                Background = Res("ToastBackgroundBrush"),
+                BorderBrush = Res("ToastBorderBrush"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
-                Padding = new Thickness(14, 10, 16, 10),
-                Margin = new Thickness(0, 0, 0, 12),
+                CornerRadius = new CornerRadius(19),
+                Padding = new Thickness(14, 10, 17, 10),
+                Margin = new Thickness(0, 0, 0, 10),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Child = panel,
                 Effect = shadow,
-                RenderTransform = new TranslateTransform(0, -18),
+                RenderTransform = new TranslateTransform(0, -12),
                 Opacity = 0
             };
             ToastHost.Children.Add(border);
 
             var tt = (TranslateTransform)border.RenderTransform;
-            var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
-            border.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = easeOut });
-            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-18, 0, TimeSpan.FromMilliseconds(320)) { EasingFunction = easeOut });
+            if (MotionEnabled)
+            {
+                var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+                border.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = easeOut });
+                tt.BeginAnimation(TranslateTransform.YProperty,
+                    new DoubleAnimation(-12, 0, TimeSpan.FromMilliseconds(320))
+                    {
+                        EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut }
+                    });
+            }
+            else
+            {
+                border.Opacity = 1;
+                tt.Y = 0;
+            }
 
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2800) };
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2600) };
             timer.Tick += (_, _) =>
             {
                 timer.Stop();
                 var easeIn = new CubicEase { EasingMode = EasingMode.EaseIn };
-                var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(210)) { EasingFunction = easeIn };
+                var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(MotionEnabled ? 180 : 1)) { EasingFunction = easeIn };
                 fade.Completed += (_, _) => ToastHost.Children.Remove(border);
                 border.BeginAnimation(OpacityProperty, fade);
-                tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -14, TimeSpan.FromMilliseconds(210)) { EasingFunction = easeIn });
+                if (MotionEnabled)
+                    tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -10, TimeSpan.FromMilliseconds(200)) { EasingFunction = easeIn });
             };
             timer.Start();
         }
@@ -430,7 +451,7 @@ public partial class MainWindow : Window
         LoadingTitle.Text = title;
         LoadingDetail.Text = detail;
         LoadingCard.Visibility = Visibility.Visible;
-        AnimateIn(LoadingCard, 0, 12, 320);
+        AnimateIn(LoadingCard, 0, 10, 360);
         SpinnerRotate.BeginAnimation(RotateTransform.AngleProperty,
             new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.95)) { RepeatBehavior = RepeatBehavior.Forever });
     }
@@ -452,7 +473,7 @@ public partial class MainWindow : Window
         RetryButton.Visibility = string.IsNullOrEmpty(retryInput) ? Visibility.Collapsed : Visibility.Visible;
         OpenOriginalButton.Visibility = string.IsNullOrEmpty(openUrl) ? Visibility.Collapsed : Visibility.Visible;
         ErrorCard.Visibility = Visibility.Visible;
-        AnimateIn(ErrorCard, 0, 14, 360);
+        AnimateIn(ErrorCard, 0, 12, 400);
         MainScroll.ScrollToTop();
     }
 
@@ -500,7 +521,7 @@ public partial class MainWindow : Window
         _homeMode = home;
         HomeMark.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
         ContentPanel.VerticalAlignment = home ? VerticalAlignment.Center : VerticalAlignment.Top;
-        ContentPanel.Margin = home ? new Thickness(0, 6, 0, 34) : new Thickness(0, 10, 0, 34);
+        ContentPanel.Margin = home ? new Thickness(0, 2, 0, 40) : new Thickness(0, 10, 0, 40);
         if (home)
         {
             ResultPanel.Visibility = Visibility.Collapsed;
@@ -570,14 +591,34 @@ public partial class MainWindow : Window
         if (drawer == DownloadsDrawer) UpdateDownloadsUi();
 
         DrawerScrim.Visibility = Visibility.Visible;
-        DrawerScrim.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-
         drawer.Visibility = Visibility.Visible;
-        double w = drawer.Width > 0 ? drawer.Width : 460;
+        double w = drawer.ActualWidth > 0 ? drawer.ActualWidth : drawer.Width > 0 ? drawer.Width : 486;
+
+        if (!MotionEnabled)
+        {
+            DrawerScrim.BeginAnimation(OpacityProperty, null);
+            DrawerScrim.Opacity = 1;
+            drawer.BeginAnimation(OpacityProperty, null);
+            drawer.Opacity = 1;
+            drawer.RenderTransform = new TranslateTransform();
+            return;
+        }
+
+        DrawerScrim.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+
         var tt = new TranslateTransform(w, 0);
         drawer.RenderTransform = tt;
-        var slide = new DoubleAnimation(w, 0, TimeSpan.FromMilliseconds(360))
+        drawer.Opacity = 1;
+        drawer.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(0.78, 1, TimeSpan.FromMilliseconds(260))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            });
+        var slide = new DoubleAnimation(w, 0, TimeSpan.FromMilliseconds(420))
         {
             EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut }
         };
@@ -590,12 +631,23 @@ public partial class MainWindow : Window
         var drawer = _openDrawer;
         _openDrawer = null;
 
-        var fade = new DoubleAnimation(DrawerScrim.Opacity, 0, TimeSpan.FromMilliseconds(200));
+        if (!MotionEnabled)
+        {
+            DrawerScrim.Visibility = Visibility.Collapsed;
+            drawer.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var fade = new DoubleAnimation(DrawerScrim.Opacity, 0, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
         fade.Completed += (_, _) => { if (_openDrawer == null) DrawerScrim.Visibility = Visibility.Collapsed; };
         DrawerScrim.BeginAnimation(OpacityProperty, fade);
 
         var tt = drawer.RenderTransform as TranslateTransform ?? new TranslateTransform();
-        var slide = new DoubleAnimation(tt.X, drawer.Width > 0 ? drawer.Width : 460, TimeSpan.FromMilliseconds(260))
+        double w = drawer.ActualWidth > 0 ? drawer.ActualWidth : drawer.Width > 0 ? drawer.Width : 486;
+        var slide = new DoubleAnimation(tt.X, w, TimeSpan.FromMilliseconds(250))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
         };

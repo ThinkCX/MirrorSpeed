@@ -7,13 +7,15 @@ namespace MirrorSpeed.ViewModels;
 
 public enum DownloadStatus { Queued, Downloading, Completed, Failed, Canceled }
 
+public enum VerificationState { Unknown, Verifying, Verified, Unverified, Failed }
+
 public sealed class DownloadTask : ObservableObject
 {
-    private static readonly Brush QueuedBrush = Freeze(Color.FromRgb(0x8A, 0x91, 0x9C));
-    private static readonly Brush ActiveBrush = Freeze(Color.FromRgb(0x2F, 0x6B, 0xFF));
-    private static readonly Brush SuccessBrush = Freeze(Color.FromRgb(0x12, 0xB7, 0x6A));
-    private static readonly Brush DangerBrush = Freeze(Color.FromRgb(0xF0, 0x44, 0x38));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(0xF7, 0x90, 0x09));
+    private static readonly Brush QueuedBrush = Freeze(Color.FromRgb(0x8E, 0x8E, 0x93));
+    private static readonly Brush ActiveBrush = Freeze(Color.FromRgb(0x00, 0x7A, 0xFF));
+    private static readonly Brush SuccessBrush = Freeze(Color.FromRgb(0x34, 0xC7, 0x59));
+    private static readonly Brush DangerBrush = Freeze(Color.FromRgb(0xFF, 0x3B, 0x30));
+    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(0xFF, 0x9F, 0x0A));
 
     private DownloadStatus _status = DownloadStatus.Queued;
     private string _statusText = "排队中";
@@ -23,6 +25,8 @@ public sealed class DownloadTask : ObservableObject
     private double _speed;
     private string _currentChannel = "";
     private string _errorMessage = "";
+    private VerificationState _verificationState = VerificationState.Unknown;
+    private string _actualSha256 = "";
 
     private static Brush Freeze(Color c)
     {
@@ -35,8 +39,14 @@ public sealed class DownloadTask : ObservableObject
     public string FileName { get; init; } = "";
     public string SavePath { get; init; } = "";
     public string PartPath => SavePath + ".part";
+    public string PartsPath => SavePath + ".parts";
     public IReadOnlyList<DownloadCandidate> Candidates { get; init; } = Array.Empty<DownloadCandidate>();
     public long? ExpectedSize { get; init; }
+    public string ExpectedSha256 { get; init; } = "";
+
+    /// <summary>单流 `.part` 的来源 URL / 强 ETag，仅用于同一应用会话内的安全续传。</summary>
+    public string SinglePartSourceUrl { get; set; } = "";
+    public string? SinglePartETag { get; set; }
 
     public DownloadStatus Status
     {
@@ -104,6 +114,46 @@ public sealed class DownloadTask : ObservableObject
         }
     }
 
+    public VerificationState VerificationState
+    {
+        get => _verificationState;
+        set
+        {
+            if (SetProperty(ref _verificationState, value)) RaiseVerification();
+        }
+    }
+
+    public string ActualSha256
+    {
+        get => _actualSha256;
+        set
+        {
+            if (SetProperty(ref _actualSha256, value)) RaiseVerification();
+        }
+    }
+
+    public string VerificationText => VerificationState switch
+    {
+        VerificationState.Verifying => "正在校验 SHA-256…",
+        VerificationState.Verified => string.IsNullOrEmpty(ActualSha256)
+            ? "SHA-256 已验证"
+            : $"SHA-256 已验证 · {ShortHash(ActualSha256)}",
+        VerificationState.Unverified => string.IsNullOrEmpty(ActualSha256)
+            ? "SHA-256 未验证（官方未提供摘要）"
+            : $"SHA-256 未验证（官方未提供摘要）· {ShortHash(ActualSha256)}",
+        VerificationState.Failed => "SHA-256 校验失败",
+        _ => ""
+    };
+
+    public Brush VerificationBrush => VerificationState switch
+    {
+        VerificationState.Verified => SuccessBrush,
+        VerificationState.Unverified => WarningBrush,
+        VerificationState.Failed => DangerBrush,
+        VerificationState.Verifying => ActiveBrush,
+        _ => QueuedBrush
+    };
+
     public Brush StatusBrush => Status switch
     {
         DownloadStatus.Completed => SuccessBrush,
@@ -156,6 +206,7 @@ public sealed class DownloadTask : ObservableObject
     public Visibility CanOpenFolderVisibility => Status == DownloadStatus.Completed ? Visibility.Visible : Visibility.Collapsed;
     public Visibility CanRemoveVisibility => Status is DownloadStatus.Completed or DownloadStatus.Canceled or DownloadStatus.Failed ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ErrorVisibility => Status == DownloadStatus.Failed && !string.IsNullOrWhiteSpace(ErrorMessage) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility VerificationVisibility => string.IsNullOrEmpty(VerificationText) ? Visibility.Collapsed : Visibility.Visible;
 
     private void RaiseComputed()
     {
@@ -168,4 +219,14 @@ public sealed class DownloadTask : ObservableObject
         OnPropertyChanged(nameof(CanRemoveVisibility));
         OnPropertyChanged(nameof(ErrorVisibility));
     }
+
+    private void RaiseVerification()
+    {
+        OnPropertyChanged(nameof(VerificationText));
+        OnPropertyChanged(nameof(VerificationBrush));
+        OnPropertyChanged(nameof(VerificationVisibility));
+    }
+
+    private static string ShortHash(string hash) =>
+        hash.Length <= 12 ? hash : hash[..12] + "…";
 }

@@ -4,7 +4,7 @@
         xmlns:controls="clr-namespace:MirrorSpeed.Controls"
         Title="MirrorSpeed" Width="1240" Height="830" MinWidth="1020" MinHeight="690"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
-        Background="{StaticResource BgBrush}" Icon="Assets/app.ico"
+        Background="{StaticResource WindowBackgroundBrush}" Icon="Assets/app.ico"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Display"
         FontFamily="{StaticResource UiFont}" Foreground="{StaticResource TextPrimaryBrush}"
@@ -28,7 +28,7 @@
 
         <!-- ============ 通道明细行（单文件 / 展开后的 Release 附件） ============ -->
         <DataTemplate x:Key="ChannelRowTemplate">
-            <controls:NeuSurface Depth="Soft" CornerRadius="14" Padding="13,10" Margin="2,2,2,12">
+            <controls:NeuSurface Depth="Soft" CornerRadius="16" Padding="14,11" Margin="2,2,2,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -41,8 +41,8 @@
                             <Border Style="{StaticResource BadgeOutline}" Margin="8,0,0,0" Visibility="{Binding DirectBadgeVisibility}">
                                 <TextBlock Text="直连" Style="{StaticResource BadgeText}"/>
                             </Border>
-                            <Border Style="{StaticResource Badge}" Background="{StaticResource AccentBlueBrush}" Margin="6,0,0,0" Visibility="{Binding FastestVisibility}">
-                                <TextBlock Text="最快" Style="{StaticResource BadgeText}" Foreground="#FFFFFF"/>
+                            <Border Style="{StaticResource Badge}" Background="{StaticResource AccentTintBrush}" Margin="6,0,0,0" Visibility="{Binding FastestVisibility}">
+                                <TextBlock Text="最快" Style="{StaticResource BadgeText}" Foreground="{StaticResource AccentBlueBrush}"/>
                             </Border>
                         </StackPanel>
                         <TextBlock Text="{Binding DisplayUrl}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" ToolTip="{Binding DisplayUrl}"/>
@@ -67,7 +67,7 @@
 
         <!-- ============ git clone 行 ============ -->
         <DataTemplate x:Key="CloneRowTemplate">
-            <controls:NeuSurface Depth="Soft" CornerRadius="14" Padding="13,10" Margin="2,2,2,12">
+            <controls:NeuSurface Depth="Soft" CornerRadius="16" Padding="14,11" Margin="2,2,2,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -84,7 +84,7 @@
 
         <!-- ============ Release 附件 / 源码包卡片 ============ -->
         <DataTemplate x:Key="AssetCardTemplate">
-            <controls:NeuSurface Depth="Soft" CornerRadius="18" Padding="16,13" Margin="2,3,2,17">
+            <controls:NeuSurface Depth="Soft" CornerRadius="20" Padding="17,14" Margin="2,3,2,16">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -92,8 +92,8 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Width="34" Height="34" CornerRadius="10" Background="#D9DDE5" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <TextBlock Text="&#xE7C3;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="#454B55" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="11" Background="{StaticResource IconTileBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="&#xE7C3;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                             <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplayFont}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
@@ -115,7 +115,7 @@
 
                     <Border Visibility="{Binding DetailVisibility}" Margin="0,2,0,0">
                         <StackPanel>
-                            <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,10"/>
+                            <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="0,0,0,12"/>
                             <ItemsControl ItemsSource="{Binding Channels}" ItemTemplate="{StaticResource ChannelRowTemplate}"/>
                         </StackPanel>
                     </Border>
@@ -125,7 +125,7 @@
 
         <!-- ============ 下载任务卡片 ============ -->
         <DataTemplate x:Key="DownloadTaskTemplate">
-            <controls:NeuSurface Depth="Soft" CornerRadius="16" Padding="14,12" Margin="2,3,2,16">
+            <controls:NeuSurface Depth="Soft" CornerRadius="18" Padding="16,14" Margin="2,3,2,16">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -133,7 +133,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="10" Background="#D9DDE5" VerticalAlignment="Top" Margin="0,0,11,0">
+                        <Border Grid.Column="0" Width="38" Height="38" CornerRadius="12" Background="{StaticResource IconTileBrush}" VerticalAlignment="Top" Margin="0,0,12,0">
                             <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
@@ -151,12 +151,16 @@
                         </StackPanel>
                     </Grid>
 
-                    <ProgressBar Style="{StaticResource SlimProgress}" Value="{Binding Progress}" Maximum="100" Margin="0,11,0,0"/>
+                    <ProgressBar Style="{StaticResource SlimProgress}" Value="{Binding Progress}" Maximum="100" Margin="0,12,0,0"/>
                     <Grid Margin="0,7,0,0">
                         <TextBlock Text="{Binding ProgressText}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
                         <TextBlock Text="{Binding SpeedText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBlueBrush}" HorizontalAlignment="Right"/>
                     </Grid>
                     <TextBlock FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"><Run Text="通道 "/><Run Text="{Binding CurrentChannel, Mode=OneWay}"/></TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Visibility="{Binding VerificationVisibility}">
+                        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="10.5" Foreground="{Binding VerificationBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding VerificationText}" FontSize="11" Foreground="{Binding VerificationBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding VerificationText}"/>
+                    </StackPanel>
                     <TextBlock Text="{Binding ErrorMessage}" FontSize="11.5" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ErrorVisibility}"/>
                 </StackPanel>
             </controls:NeuSurface>
@@ -167,30 +171,41 @@
     <!-- ===================== 根布局 ===================== -->
     <Grid x:Name="RootGrid" ClipToBounds="True">
         <Grid.RowDefinitions>
-            <RowDefinition Height="46"/>
+            <RowDefinition Height="52"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
+        <!-- 环境光：低饱和蓝 / 紫 / 桃色光晕，衬托轻玻璃材质 -->
+        <Grid Grid.RowSpan="2" IsHitTestVisible="False">
+            <Ellipse Width="760" Height="680" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-290,-380,0,0"
+                     Fill="{StaticResource AmbientBlueGlow}"/>
+            <Ellipse Width="820" Height="700" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-330,-360"
+                     Fill="{StaticResource AmbientLilacGlow}"/>
+            <Ellipse Width="520" Height="440" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,-230,0"
+                     Opacity="0.7" Fill="{StaticResource AmbientPeachGlow}"/>
+        </Grid>
+
         <!-- ===================== 标题栏 ===================== -->
         <Grid x:Name="TitleBar" Grid.Row="0" Background="Transparent" MouseLeftButtonDown="OnTitleBarMouseDown">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
                 <Image Source="Assets/icon256.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality"/>
-                <TextBlock Text="MirrorSpeed" FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                <TextBlock Text="MirrorSpeed" FontFamily="{StaticResource DisplayFont}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                <TextBlock Text="GitHub 下载助手" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="12,1,0,0"/>
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
-                <Button x:Name="TitleDownloadsButton" Style="{StaticResource TitleActionButton}" Width="38" Height="32" Padding="0" Click="OnDownloadsButtonClick" ToolTip="下载队列 (Ctrl+D)" AutomationProperties.Name="下载队列">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0">
+                <Button x:Name="TitleDownloadsButton" Style="{StaticResource TitleActionButton}" Width="36" Height="32" Padding="0" Click="OnDownloadsButtonClick" ToolTip="下载队列 (Ctrl+D)" AutomationProperties.Name="下载队列">
                     <Grid Width="22" Height="20">
                         <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/>
-                        <Border x:Name="DownloadsBadge" Background="{StaticResource AccentBlueBrush}" CornerRadius="7" MinWidth="14" Height="14" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5,-7,0" Visibility="Collapsed">
+                        <Border x:Name="DownloadsBadge" Background="{StaticResource AccentBlueBrush}" CornerRadius="7" MinWidth="14" Height="14" Padding="3,0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-5,-6,0" Visibility="Collapsed">
                             <TextBlock x:Name="DownloadsBadgeText" Text="0" FontSize="9" FontWeight="SemiBold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </Grid>
                 </Button>
-                <Button x:Name="TitleSettingsButton" Style="{StaticResource TitleActionButton}" Width="38" Height="32" Padding="0" Margin="2,0,0,0" Click="OnSettingsButtonClick" ToolTip="镜像与设置" AutomationProperties.Name="镜像与设置">
+                <Button x:Name="TitleSettingsButton" Style="{StaticResource TitleActionButton}" Width="36" Height="32" Padding="0" Margin="3,0,0,0" Click="OnSettingsButtonClick" ToolTip="镜像与设置" AutomationProperties.Name="镜像与设置">
                     <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Button>
-                <Border Width="1" Height="18" Background="{StaticResource HairlineBrush}" Margin="8,0,8,0" VerticalAlignment="Center"/>
+                <Border Width="1" Height="18" Background="{StaticResource HairlineBrush}" Margin="10,0,7,0" VerticalAlignment="Center"/>
                 <Button Style="{StaticResource TitleBarButton}" Content="&#xE921;" ToolTip="最小化" Click="OnMinimizeClick"/>
                 <Button x:Name="MaximizeButton" Style="{StaticResource TitleBarButton}" ToolTip="最大化 / 还原" Click="OnMaximizeClick">
                     <TextBlock x:Name="MaximizeGlyph" Text="&#xE922;" FontFamily="{StaticResource IconFont}" FontSize="11"/>
@@ -202,19 +217,23 @@
         <!-- ===================== 主内容 ===================== -->
         <ScrollViewer x:Name="MainScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Focusable="False" controls:SmoothScroll.IsEnabled="True" Padding="0">
-            <Grid x:Name="MainGrid" MaxWidth="1060" HorizontalAlignment="Stretch" Margin="36,0,36,0"
+            <Grid x:Name="MainGrid" MaxWidth="1040" HorizontalAlignment="Stretch" Margin="38,0,38,0"
                   MinHeight="{Binding ViewportHeight, ElementName=MainScroll}">
-                <StackPanel x:Name="ContentPanel" VerticalAlignment="Center" Margin="0,6,0,34">
+                <StackPanel x:Name="ContentPanel" VerticalAlignment="Center" Margin="0,2,0,40">
 
-                    <!-- 首页图标 -->
-                    <Image x:Name="HomeMark" Source="Assets/icon256.png" Width="88" Height="88" HorizontalAlignment="Center" Margin="0,0,0,28" RenderOptions.BitmapScalingMode="HighQuality">
-                        <Image.Effect>
-                            <DropShadowEffect Color="#7E8798" BlurRadius="22" ShadowDepth="6" Direction="135" Opacity="0.38"/>
-                        </Image.Effect>
-                    </Image>
+                    <!-- 首页品牌区 -->
+                    <StackPanel x:Name="HomeMark" HorizontalAlignment="Center" Margin="0,0,0,28">
+                        <Image Source="Assets/icon256.png" Width="96" Height="96" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image.Effect>
+                                <DropShadowEffect Color="#1D1D1F" BlurRadius="26" ShadowDepth="8" Direction="270" Opacity="0.20"/>
+                            </Image.Effect>
+                        </Image>
+                        <TextBlock Text="MirrorSpeed" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                        <TextBlock Text="更聪明地下载 GitHub 文件" FontSize="13.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                    </StackPanel>
 
                     <!-- 搜索卡片 -->
-                    <controls:NeuSurface x:Name="SearchPanelWrap" CornerRadius="24" Depth="Raised" HighlightOnFocus="True" Padding="10" Margin="0,0,0,8">
+                    <controls:NeuSurface x:Name="SearchPanelWrap" CornerRadius="26" Depth="Raised" HighlightOnFocus="True" Padding="9" Margin="0,0,0,10">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -223,15 +242,15 @@
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="12" Background="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" Margin="6,0,4,0">
-                                    <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Grid.Column="0" Width="38" Height="38" CornerRadius="12" Background="{StaticResource AccentTintBrush}" VerticalAlignment="Center" Margin="5,0,5,0">
+                                    <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="15.5" Foreground="{StaticResource AccentBlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <Grid Grid.Column="1" VerticalAlignment="Center" Margin="10,0,8,0">
-                                    <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Height="42" KeyDown="OnSearchKeyDown" TextChanged="OnSearchTextChanged"/>
+                                    <TextBox x:Name="SearchBox" Style="{StaticResource SearchTextBox}" Height="44" KeyDown="OnSearchKeyDown" TextChanged="OnSearchTextChanged"/>
                                     <TextBlock x:Name="SearchPlaceholder" Text="粘贴 GitHub 链接"
                                                FontSize="14.5" Foreground="{StaticResource PlaceholderBrush}" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
                                 </Grid>
-                                <Button x:Name="PasteButton" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE77F;" ToolTip="粘贴并解析" Click="OnPasteClick" VerticalAlignment="Center" Width="40" Height="40" Margin="0,0,8,0" AutomationProperties.Name="粘贴并解析"/>
+                                <Button x:Name="PasteButton" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE77F;" ToolTip="粘贴并解析" Click="OnPasteClick" VerticalAlignment="Center" Width="38" Height="38" Margin="0,0,6,0" AutomationProperties.Name="粘贴并解析"/>
                                 <Button x:Name="ParseButton" Grid.Column="3" Style="{StaticResource PrimaryButton}" Click="OnParseClick" VerticalAlignment="Center" Padding="20,11" ToolTip="解析链接（Enter）" AutomationProperties.Name="解析链接">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center"/>
@@ -240,16 +259,18 @@
                                 </Button>
                             </Grid>
 
+                            <TextBlock Text="真实吞吐测速 · 8 段并发 · 官方 SHA-256 校验" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="14,10,14,1"/>
+
                             <!-- 示例（仅首页且无历史时） -->
-                            <StackPanel x:Name="ExamplesRow" Orientation="Horizontal" Margin="8,8,8,0">
+                            <StackPanel x:Name="ExamplesRow" Orientation="Horizontal" Margin="10,7,10,0">
                                 <Button Style="{StaticResource HistoryChipButton}" Content="ripgrep 仓库" Tag="https://github.com/BurntSushi/ripgrep" Click="OnExampleChipClick"/>
                                 <Button Style="{StaticResource HistoryChipButton}" Content="Raw 文件" Tag="https://raw.githubusercontent.com/octocat/Hello-World/master/README" Click="OnExampleChipClick"/>
                                 <Button Style="{StaticResource HistoryChipButton}" Content="源码 ZIP" Tag="https://github.com/octocat/Hello-World/archive/refs/heads/master.zip" Click="OnExampleChipClick"/>
                             </StackPanel>
 
                             <!-- 历史记录（仅首页） -->
-                            <StackPanel x:Name="HistoryPanel" Visibility="Collapsed" Margin="8,8,8,0">
-                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="2,0,2,9"/>
+                            <StackPanel x:Name="HistoryPanel" Visibility="Collapsed" Margin="10,8,10,0">
+                                <Border Height="1" Background="{StaticResource HairlineBrush}" Margin="2,0,2,8"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -279,10 +300,10 @@
                     </controls:NeuSurface>
 
                     <!-- 加载中 -->
-                    <controls:NeuSurface x:Name="LoadingCard" Visibility="Collapsed" Depth="Raised" CornerRadius="20" Padding="22,18" Margin="0,14,0,16">
+                    <controls:NeuSurface x:Name="LoadingCard" Visibility="Collapsed" Depth="Raised" CornerRadius="22" Padding="23,18" Margin="0,16,0,16">
                         <StackPanel Orientation="Horizontal">
-                            <Grid Width="40" Height="40" VerticalAlignment="Center" Margin="0,0,16,0">
-                                <Ellipse Stroke="#C9CED8" StrokeThickness="3.2"/>
+                            <Grid Width="38" Height="38" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <Ellipse Stroke="#E5E5EA" StrokeThickness="3.2"/>
                                 <Ellipse Stroke="{StaticResource AccentBlueBrush}" StrokeThickness="3.2" StrokeDashArray="1.4 4.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                          RenderTransformOrigin="0.5,0.5">
                                     <Ellipse.RenderTransform>
@@ -298,17 +319,17 @@
                     </controls:NeuSurface>
 
                     <!-- 错误卡片 -->
-                    <controls:NeuSurface x:Name="ErrorCard" Visibility="Collapsed" Depth="Raised" CornerRadius="20" Padding="22,20" Margin="0,14,0,16">
+                    <controls:NeuSurface x:Name="ErrorCard" Visibility="Collapsed" Depth="Raised" CornerRadius="22" Padding="24,21" Margin="0,16,0,16">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Width="42" Height="42" CornerRadius="13" Background="{StaticResource AccentAmberBrush}" VerticalAlignment="Top" Margin="0,0,15,0">
-                                <TextBlock x:Name="ErrorGlyph" Text="&#xE783;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border Grid.Column="0" Width="42" Height="42" CornerRadius="14" Background="{StaticResource AccentAmberTintBrush}" VerticalAlignment="Top" Margin="0,0,16,0">
+                                <TextBlock x:Name="ErrorGlyph" Text="&#xE783;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{StaticResource AccentAmberBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Grid.Column="1">
-                                <TextBlock x:Name="ErrorTitle" Text="出错了" FontFamily="{StaticResource DisplayFont}" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock x:Name="ErrorTitle" Text="出错了" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                 <TextBlock x:Name="ErrorDetail" Text="" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="21" Margin="0,6,0,0"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                                     <Button x:Name="RetryButton" Style="{StaticResource PrimarySmallButton}" Click="OnRetryClick" Margin="0,0,8,0">
@@ -329,17 +350,17 @@
                     </controls:NeuSurface>
 
                     <!-- 结果区 -->
-                    <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,16,0,0">
+                    <StackPanel x:Name="ResultPanel" Visibility="Collapsed" Margin="0,18,0,0">
 
                         <!-- 结果头部 -->
-                        <controls:NeuSurface x:Name="HeaderCard" Depth="Raised" CornerRadius="22" Padding="18,15" Margin="0,0,0,18">
+                        <controls:NeuSurface x:Name="HeaderCard" Depth="Raised" CornerRadius="24" Padding="21,18" Margin="0,0,0,20">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border x:Name="HeaderIconTile" Grid.Column="0" Width="48" Height="48" CornerRadius="14" Background="{StaticResource AccentBlueBrush}" Margin="0,0,15,0" VerticalAlignment="Center">
+                                <Border x:Name="HeaderIconTile" Grid.Column="0" Width="50" Height="50" CornerRadius="15" Background="{StaticResource AccentBlueBrush}" Margin="0,0,16,0" VerticalAlignment="Center">
                                     <TextBlock x:Name="HeaderGlyphText" Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -351,7 +372,7 @@
                                             <TextBlock x:Name="HeaderExtraText" Text="" Style="{StaticResource BadgeText}" Foreground="#FFFFFF"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock x:Name="HeaderTitleText" Text="" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="HeaderTitleText" Text="" FontFamily="{StaticResource DisplayFont}" FontSize="20.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock x:Name="HeaderSubText" Text="" FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="19"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="10,0,0,0">
@@ -362,7 +383,7 @@
                         </controls:NeuSurface>
 
                         <!-- 提示条 -->
-                        <controls:NeuSurface x:Name="NoticeBar" Visibility="Collapsed" Depth="Inset" CornerRadius="14" Padding="13,9" Margin="2,0,2,16">
+                        <controls:NeuSurface x:Name="NoticeBar" Visibility="Collapsed" Depth="Inset" CornerRadius="16" Padding="14,10" Margin="2,0,2,18">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="12.5" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Top" Margin="0,2,10,0"/>
                                 <TextBlock x:Name="NoticeText" Text="" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="19"/>
@@ -370,11 +391,11 @@
                         </controls:NeuSurface>
 
                         <!-- 单文件下载通道 -->
-                        <StackPanel x:Name="SingleSection" Visibility="Collapsed" Margin="0,2,0,6">
-                            <Grid Margin="4,4,4,10">
+                        <StackPanel x:Name="SingleSection" Visibility="Collapsed" Margin="0,4,0,6">
+                            <Grid Margin="6,4,6,12">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="3" Height="14" CornerRadius="2" Background="{StaticResource AccentBlueBrush}" Margin="0,0,9,0"/>
-                                    <TextBlock x:Name="SingleSectionTitle" Text="下载通道" FontFamily="{StaticResource DisplayFont}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock x:Name="SingleSectionTitle" Text="下载通道" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                     <TextBlock x:Name="SingleSectionSub" Text="" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="12,1,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -386,11 +407,11 @@
                         </StackPanel>
 
                         <!-- Release 附件 -->
-                        <StackPanel x:Name="ReleaseSection" Visibility="Collapsed" Margin="0,2,0,6">
-                            <Grid Margin="4,4,4,10">
+                        <StackPanel x:Name="ReleaseSection" Visibility="Collapsed" Margin="0,4,0,6">
+                            <Grid Margin="6,4,6,12">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="3" Height="14" CornerRadius="2" Background="{StaticResource AccentBlueBrush}" Margin="0,0,9,0"/>
-                                    <TextBlock x:Name="ReleaseSectionTitle" Text="Release 附件" FontFamily="{StaticResource DisplayFont}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock x:Name="ReleaseSectionTitle" Text="Release 附件" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                     <Border x:Name="ReleaseTagBadge" Style="{StaticResource Badge}" Background="{StaticResource InkBrush}" Margin="9,0,0,0" Padding="8,1">
                                         <TextBlock x:Name="ReleaseTagText" Text="" Style="{StaticResource BadgeText}" Foreground="#FFFFFF"/>
                                     </Border>
@@ -401,11 +422,11 @@
                         </StackPanel>
 
                         <!-- 源码包 -->
-                        <StackPanel x:Name="SourceSection" Visibility="Collapsed" Margin="0,2,0,6">
-                            <Grid Margin="4,4,4,10">
+                        <StackPanel x:Name="SourceSection" Visibility="Collapsed" Margin="0,4,0,6">
+                            <Grid Margin="6,4,6,12">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="3" Height="14" CornerRadius="2" Background="{StaticResource AccentAmberBrush}" Margin="0,0,9,0"/>
-                                    <TextBlock Text="源码" FontFamily="{StaticResource DisplayFont}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="源码" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                     <TextBlock x:Name="SourceSectionSub" Text="" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="12,1,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
@@ -413,11 +434,11 @@
                         </StackPanel>
 
                         <!-- git clone -->
-                        <StackPanel x:Name="CloneSection" Visibility="Collapsed" Margin="0,2,0,6">
-                            <Grid Margin="4,4,4,10">
+                        <StackPanel x:Name="CloneSection" Visibility="Collapsed" Margin="0,4,0,6">
+                            <Grid Margin="6,4,6,12">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="3" Height="14" CornerRadius="2" Background="{StaticResource AccentVioletBrush}" Margin="0,0,9,0"/>
-                                    <TextBlock Text="Git Clone" FontFamily="{StaticResource DisplayFont}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                    <TextBlock Text="Git Clone" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
                                     <TextBlock x:Name="CloneSectionSub" Text="" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="12,1,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
@@ -425,9 +446,9 @@
                         </StackPanel>
 
                         <!-- 安全提示 -->
-                        <StackPanel x:Name="ResultSafetyFooter" Orientation="Horizontal" Margin="6,10,0,0">
+                        <StackPanel x:Name="ResultSafetyFooter" Orientation="Horizontal" Margin="8,12,0,0">
                             <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock Text="镜像由第三方提供，可执行文件请核对官方 SHA256" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Text="有官方 SHA-256 时自动校验；未提供时明确标注“未验证”。镜像仍可能记录访问日志，重要文件请交叉核对。" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
@@ -436,33 +457,34 @@
 
         <!-- ===================== 抽屉遮罩与面板 ===================== -->
         <Grid Grid.RowSpan="2" Panel.ZIndex="40">
-            <Grid x:Name="DrawerScrim" Background="#4A1D2026" Visibility="Collapsed" Opacity="0" MouseLeftButtonDown="OnScrimClick"/>
+            <Grid x:Name="DrawerScrim" Background="{StaticResource ScrimBrush}" Visibility="Collapsed" Opacity="0" MouseLeftButtonDown="OnScrimClick"/>
 
             <!-- 下载队列抽屉 -->
-            <Grid x:Name="DownloadsDrawer" Width="416" HorizontalAlignment="Right" Visibility="Collapsed">
-                <Border Background="{StaticResource BgBrush}">
+            <Grid x:Name="DownloadsDrawer" Width="430" HorizontalAlignment="Right" Visibility="Collapsed">
+                <Border Background="{StaticResource DrawerBrush}" CornerRadius="24,0,0,24"
+                        BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1,0,0,0">
                     <Border.Effect>
-                        <DropShadowEffect Color="#59626F" Direction="180" ShadowDepth="2" BlurRadius="38" Opacity="0.34"/>
+                        <DropShadowEffect Color="#1D1D1F" Direction="180" ShadowDepth="8" BlurRadius="42" Opacity="0.18"/>
                     </Border.Effect>
                 </Border>
-                <Border Background="{StaticResource BgBrush}">
+                <Border Background="{StaticResource DrawerBrush}" CornerRadius="24,0,0,24">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="62"/>
+                            <RowDefinition Height="64"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,0,12,0">
+                        <Grid Grid.Row="0" Margin="22,0,14,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" Margin="0,0,9,0"/>
-                                    <TextBlock Text="下载队列" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBlock Text="下载队列" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <TextBlock x:Name="DownloadsCountText" Text="" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="24,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="DownloadsCountText" Text="" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="25,3,0,0" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Style="{StaticResource SmallIconButton}" Content="&#xE8B7;" ToolTip="打开保存目录" Click="OnOpenDownloadFolderHeaderClick" Margin="0,0,2,0" AutomationProperties.Name="打开下载文件夹"/>
@@ -473,17 +495,18 @@
 
                         <Grid Grid.Row="1">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                                <ItemsControl x:Name="DownloadsList" Margin="14,6,14,10" ItemTemplate="{StaticResource DownloadTaskTemplate}"/>
+                                <ItemsControl x:Name="DownloadsList" Margin="16,6,16,12" ItemTemplate="{StaticResource DownloadTaskTemplate}"/>
                             </ScrollViewer>
                             <StackPanel x:Name="DownloadsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,40">
-                                <Border Width="56" Height="56" CornerRadius="28" Background="#D9DDE5" BorderBrush="{StaticResource InsetBorderBrush}" BorderThickness="1.3" HorizontalAlignment="Center" Margin="0,0,0,14">
-                                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="#8A919C" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Width="60" Height="60" CornerRadius="30" Background="{StaticResource IconTileBrush}" BorderBrush="{StaticResource InsetBorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,15">
+                                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="21" Foreground="{StaticResource IconMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <TextBlock Text="暂无任务" FontSize="13" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="暂无下载任务" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="点击任意下载通道后，任务会出现在这里" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                             </StackPanel>
                         </Grid>
 
-                        <Border Grid.Row="2" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="18,11">
+                        <Border Grid.Row="2" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="22,12">
                             <TextBlock x:Name="DownloadsFooterDir" Text="" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                         </Border>
                     </Grid>
@@ -491,31 +514,32 @@
             </Grid>
 
             <!-- 设置抽屉 -->
-            <Grid x:Name="SettingsDrawer" Width="466" HorizontalAlignment="Right" Visibility="Collapsed">
-                <Border Background="{StaticResource BgBrush}">
+            <Grid x:Name="SettingsDrawer" Width="486" HorizontalAlignment="Right" Visibility="Collapsed">
+                <Border Background="{StaticResource DrawerBrush}" CornerRadius="24,0,0,24"
+                        BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1,0,0,0">
                     <Border.Effect>
-                        <DropShadowEffect Color="#59626F" Direction="180" ShadowDepth="2" BlurRadius="38" Opacity="0.34"/>
+                        <DropShadowEffect Color="#1D1D1F" Direction="180" ShadowDepth="8" BlurRadius="42" Opacity="0.18"/>
                     </Border.Effect>
                 </Border>
-                <Border Background="{StaticResource BgBrush}">
+                <Border Background="{StaticResource DrawerBrush}" CornerRadius="24,0,0,24">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="62"/>
+                            <RowDefinition Height="64"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,0,12,0">
+                        <Grid Grid.Row="0" Margin="22,0,14,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource AccentBlueBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="镜像与设置" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="镜像与设置" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="关闭" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnCloseDrawerClick" AutomationProperties.Name="关闭抽屉"/>
                         </Grid>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" controls:SmoothScroll.IsEnabled="True">
-                            <StackPanel Margin="18,2,18,22">
+                            <StackPanel Margin="22,4,22,24">
 
-                                <TextBlock Text="下载" Style="{StaticResource SectionLabel}" Margin="4,4,0,10"/>
-                                <controls:NeuSurface Depth="Soft" CornerRadius="18" Padding="14,13" Margin="2,2,2,20">
+                                <TextBlock Text="下载" Style="{StaticResource SectionLabel}" Margin="6,4,0,10"/>
+                                <controls:NeuSurface Depth="Soft" CornerRadius="20" Padding="15,14" Margin="2,2,2,22">
                                     <StackPanel>
                                         <TextBlock Text="保存目录" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" Margin="2,0,0,7"/>
                                         <Grid>
@@ -526,11 +550,11 @@
                                             <TextBox x:Name="DownloadDirBox" Style="{StaticResource InputTextBox}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" LostFocus="OnDownloadDirLostFocus"/>
                                             <Button Grid.Column="1" Style="{StaticResource SmallIconButton}" Content="&#xE8B7;" ToolTip="浏览文件夹" Click="OnBrowseClick" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="浏览文件夹"/>
                                         </Grid>
-                                        <CheckBox x:Name="AutoFallbackToggle" Style="{StaticResource ToggleSwitch}" Content="通道失败时自动切换" ToolTip="当前通道遇到 404、限流或连接中断时，自动切换到下一条并尽量从断点续传" Margin="0,15,0,0" Checked="OnAutoFallbackChanged" Unchecked="OnAutoFallbackChanged"/>
+                                        <CheckBox x:Name="AutoFallbackToggle" Style="{StaticResource ToggleSwitch}" Content="通道失败时自动切换" ToolTip="当前通道遇到 404、限流或连接中断时，自动切换到下一条并尽量从断点续传" Margin="0,16,0,0" Checked="OnAutoFallbackChanged" Unchecked="OnAutoFallbackChanged"/>
                                     </StackPanel>
                                 </controls:NeuSurface>
 
-                                <Grid Margin="4,0,4,10">
+                                <Grid Margin="6,0,6,10">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="镜像" Style="{StaticResource SectionLabel}" VerticalAlignment="Center"/>
                                         <TextBlock x:Name="MirrorSummaryText" Style="{StaticResource SmallMuted}" VerticalAlignment="Center" Margin="10,1,0,0"/>
@@ -541,7 +565,7 @@
                                 <ItemsControl x:Name="MirrorList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <controls:NeuSurface Depth="Soft" CornerRadius="14" Padding="12,9" Margin="2,2,2,12">
+                                            <controls:NeuSurface Depth="Soft" CornerRadius="16" Padding="13,10" Margin="2,2,2,11">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto"/>
@@ -557,7 +581,7 @@
                                                             </Border>
                                                         </StackPanel>
                                                         <TextBlock Text="{Binding Prefix}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
-                                                        <TextBlock Text="{Binding CapabilitiesText}" FontSize="10.5" Foreground="#7B828D" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding CapabilitiesText}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                                     </StackPanel>
                                                     <Button Grid.Column="2" Style="{StaticResource SmallIconButton}" Content="&#xE74D;" ToolTip="移除自定义镜像" VerticalAlignment="Top" Visibility="{Binding RemoveVisibility}" Click="OnRemoveMirrorClick" Tag="{Binding}" AutomationProperties.Name="移除自定义镜像"/>
                                                 </Grid>
@@ -573,7 +597,7 @@
                                     </StackPanel>
                                 </Button>
 
-                                <controls:NeuSurface x:Name="AddMirrorForm" Visibility="Collapsed" Depth="Inset" CornerRadius="16" Padding="13,12" Margin="2,6,2,18">
+                                <controls:NeuSurface x:Name="AddMirrorForm" Visibility="Collapsed" Depth="Inset" CornerRadius="18" Padding="14,13" Margin="2,8,2,20">
                                     <StackPanel>
                                         <Grid>
                                             <TextBox x:Name="AddPrefixBox" Style="{StaticResource InputTextBox}" ToolTip="镜像前缀，例如 https://mirror.example.com/"/>
@@ -625,11 +649,11 @@
                                     </StackPanel>
                                 </controls:NeuSurface>
 
-                                <Grid Margin="4,2,4,10">
+                                <Grid Margin="6,2,6,10">
                                     <TextBlock Text="在线更新" Style="{StaticResource SectionLabel}" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="LastUpdateText" Style="{StaticResource SmallMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
-                                <controls:NeuSurface Depth="Soft" CornerRadius="18" Padding="14,13" Margin="2,2,2,12">
+                                <controls:NeuSurface Depth="Soft" CornerRadius="20" Padding="15,14" Margin="2,2,2,12">
                                     <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -643,7 +667,7 @@
                                     </StackPanel>
                                 </controls:NeuSurface>
 
-                                <TextBlock Text="v1.0.1 · 仅公开链接 · 不保存凭据 · 可执行文件请核对 SHA256" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,0"/>
+                                <TextBlock Text="v1.2.1 · 仅公开链接 · 不保存凭据 · 优先自动校验 SHA-256" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,0"/>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

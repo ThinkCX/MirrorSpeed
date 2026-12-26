@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build main project
+        run: dotnet build MirrorSpeed.csproj -c Release --nologo -p:NuGetAudit=false
+
+      - name: Run offline tests
+        run: dotnet run --project tests/MirrorSpeed.Tests/MirrorSpeed.Tests.csproj -c Release --nologo -p:NuGetAudit=false
+
+      - name: Publish portable smoke build
+        run: >-
+          dotnet publish MirrorSpeed.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:NuGetAudit=false -o dist

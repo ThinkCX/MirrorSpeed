@@ -8,6 +8,12 @@ namespace MirrorSpeed.Services;
 
 public sealed class SettingsService
 {
+    private static readonly string[] LegacyDefaultUpdateUrls =
+    {
+        "https://dpaste.com/BHPWQN3HA.txt",
+        "https://paste.rs/oiA2m"
+    };
+
     public string SettingsDir { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MirrorSpeed");
 
@@ -69,6 +75,7 @@ public sealed class SettingsService
             UpdateUrl = DefaultMirrors.DefaultUpdateUrl,
             DownloadDir = dir,
             AutoFallback = true,
+            ManifestVersion = DefaultMirrors.ManifestVersion,
             Mirrors = DefaultMirrors.Create()
         };
     }
@@ -79,9 +86,14 @@ public sealed class SettingsService
         if (s.History == null) s.History = new List<string>();
         if (string.IsNullOrWhiteSpace(s.DownloadDir))
             s.DownloadDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "MirrorSpeed");
-        if (string.IsNullOrWhiteSpace(s.UpdateUrl))
+        var updateUrl = (s.UpdateUrl ?? "").Trim();
+        if (updateUrl.Length == 0 ||
+            LegacyDefaultUpdateUrls.Any(u => string.Equals(u, updateUrl, StringComparison.OrdinalIgnoreCase)))
             s.UpdateUrl = DefaultMirrors.DefaultUpdateUrl;
-        s.UpdateUrl = s.UpdateUrl.Trim();
+        else
+            s.UpdateUrl = updateUrl;
+        if (s.ManifestVersion <= 0)
+            s.ManifestVersion = DefaultMirrors.ManifestVersion;
 
         var seenHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var cleaned = new List<MirrorConfig>();

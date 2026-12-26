@@ -22,6 +22,11 @@ public sealed class ReleaseAsset
     [JsonPropertyName("size")] public long Size { get; set; }
     [JsonPropertyName("download_count")] public long DownloadCount { get; set; }
     [JsonPropertyName("content_type")] public string? ContentType { get; set; }
+    [JsonPropertyName("digest")] public string? Digest { get; set; }
+
+    /// <summary>GitHub Release API 提供的官方 SHA-256；格式不是 sha256:&lt;64 hex&gt; 时返回 null。</summary>
+    [JsonIgnore]
+    public string? Sha256 => Services.Formats.NormalizeSha256(Digest);
 }
 
 public sealed class RepoInfo

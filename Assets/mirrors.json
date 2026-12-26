@@ -1,7 +1,7 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-25",
-  "description": "MirrorSpeed 默认镜像列表。字段：name / prefix / release / raw / archive / clone / gist / api / note",
+  "version": 2,
+  "updatedAt": "2026-12-26",
+  "description": "MirrorSpeed 默认镜像列表。version 用于拒绝清单回滚；字段：name / prefix / release / raw / archive / clone / gist / api / note",
   "mirrors": [
     { "id": "xsadwsd", "name": "xsadwsd", "prefix": "https://xsadwsd.kdns.fr/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": false, "note": "全能 · 实测下载与克隆都快（Release 速度可能波动）" },
     { "id": "gh-noki", "name": "gh.noki", "prefix": "https://gh.noki.icu/", "enabled": true, "release": true, "raw": true, "archive": true, "clone": true, "gist": true, "api": true, "note": "全能 · 支持 API 与克隆" },

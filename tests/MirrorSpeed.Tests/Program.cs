@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using MirrorSpeed.Models;
@@ -25,13 +27,21 @@ internal static class Program
         Console.OutputEncoding = Encoding.UTF8;
         TestParser();
         TestChannelBuilder();
-        TestSettingsRoundTrip();
-        await TestApiAsync();
-        await TestHealthAsync();
-        await TestDownloaderAsync();
+        TestSettingsAndMigration();
+        TestDigestFormatting();
+        await TestProbeAsync();
+        await TestMirrorUpdatesAsync();
+        await TestSingleStreamAndIntegrityAsync();
+        await TestSegmentedDownloadsAsync();
+        await TestSegmentedResumeAsync();
+        await TestRetryAfterAsync();
+        await TestLowSpeedFailoverAsync();
+        await TestResumeAndPartSafetyAsync();
         Console.WriteLine($"\n==== 结果: {_passed} 通过, {_failed} 失败 ====");
         return _failed == 0 ? 0 : 1;
     }
+
+    // ===================== 纯函数型测试 =====================
 
     private static void TestParser()
     {
@@ -92,7 +102,7 @@ internal static class Program
         var release = GitHubLinkParser.Parse("https://github.com/owner/repo/releases/download/v1.0/app.zip")!;
         var ch = ChannelBuilder.ForFile(release, mirrors);
         Check(ch.Count == 9, $"Release 通道数 = 9（8 镜像 + 直连），实际 {ch.Count}");
-        Check(ch.All(c => !c.Name.Contains("tvv")), "不支持 Release 的镜像被排除");
+        Check(ch.All(c => c.Name != "tvv.tw"), "不支持 Release 的镜像被排除");
         Check(ch.Any(c => c.Url == "https://gh-proxy.com/https://github.com/owner/repo/releases/download/v1.0/app.zip"), "前缀拼接正确");
         Check(ch[^1].IsDirect && ch[^1].Url == release.OriginalUrl, "直连排在最后");
 
@@ -107,7 +117,7 @@ internal static class Program
 
         var clone = ChannelBuilder.ForClone("owner", "repo", mirrors);
         Check(clone.Count == 8, $"clone 通道数 = 8（7 镜像 + 直连），实际 {clone.Count}");
-        Check(clone.All(c => c.Command != null && c.Command.StartsWith("git clone https://")), "clone 命令格式正确");
+        Check(clone.All(c => c.Command != null && c.Command.StartsWith("git clone https://", StringComparison.Ordinal)), "clone 命令格式正确");
         Check(clone.Any(c => c.Url == "https://fastgit.cc/https://github.com/owner/repo.git"), "clone 前缀拼接正确");
 
         var zip = ChannelBuilder.ArchiveFromBranch("owner", "repo", "feature/x");
@@ -116,144 +126,608 @@ internal static class Program
         Check(tagZip.OriginalUrl == "https://github.com/owner/repo/archive/refs/tags/v1.0.0.zip", "tag 源码包 URL");
     }
 
-    private static void TestSettingsRoundTrip()
+    private static void TestSettingsAndMigration()
     {
-        Section("配置序列化");
+        Section("配置、清单默认值与旧版迁移");
         var s = SettingsService.CreateDefault();
         var json = JsonSerializer.Serialize(s, SettingsService.JsonOpts);
         var back = JsonSerializer.Deserialize<AppSettings>(json, SettingsService.JsonOpts);
         Check(back != null && back.Mirrors.Count == 9, "配置可往返序列化");
         Check(back!.Mirrors.First(m => m.Id == "gh-proxy-com").Api, "镜像能力字段保留");
-        Check(json.Contains("\"prefix\": \"https://gh-proxy.com/\""), "camelCase JSON 字段");
+        Check(json.Contains("\"prefix\": \"https://gh-proxy.com/\"", StringComparison.Ordinal), "camelCase JSON 字段");
         Check(DefaultMirrors.Create().Count == 9, "内置 9 个镜像");
+        Check(s.ManifestVersion == DefaultMirrors.ManifestVersion, "默认清单版本正确");
+        Check(s.UpdateUrl == DefaultMirrors.DefaultUpdateUrl, "默认更新地址使用仓库固定地址");
+        Check(DefaultMirrors.DefaultUpdateUrl.StartsWith("https://raw.githubusercontent.com/ThinkCX/MirrorSpeed/", StringComparison.Ordinal), "默认地址不再指向匿名粘贴站");
+
+        var old = new AppSettings
+        {
+            UpdateUrl = "https://dpaste.com/BHPWQN3HA.txt",
+            ManifestVersion = 0,
+            Mirrors = DefaultMirrors.Create(),
+            History = new List<string> { "old-history" }
+        };
+        SettingsService.Normalize(old);
+        Check(old.UpdateUrl == DefaultMirrors.DefaultUpdateUrl, "旧 dpaste 默认地址迁移到仓库地址");
+        Check(old.ManifestVersion == DefaultMirrors.ManifestVersion, "旧配置补齐清单版本");
+        Check(old.History.SequenceEqual(new[] { "old-history" }), "迁移不丢历史记录");
+
+        var custom = new AppSettings
+        {
+            UpdateUrl = "https://example.test/my-mirrors.json",
+            Mirrors = DefaultMirrors.Create()
+        };
+        SettingsService.Normalize(custom);
+        Check(custom.UpdateUrl == "https://example.test/my-mirrors.json", "用户自定义更新地址保持不变");
     }
 
-    private static async Task TestApiAsync()
+    private static void TestDigestFormatting()
     {
-        Section("GitHub API");
-        var api = new GitHubApiService();
-        var mirrors = DefaultMirrors.Create();
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(70));
+        Section("SHA-256 规范化");
+        string hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        Check(Formats.NormalizeSha256("sha256:" + hex) == hex, "接受 sha256: 前缀");
+        Check(Formats.NormalizeSha256(hex.ToUpperInvariant()) == hex, "接受大写十六进制并归一化小写");
+        Check(Formats.NormalizeSha256("sha512:" + hex) == null, "拒绝错误算法前缀");
+        Check(Formats.NormalizeSha256("abc") == null, "拒绝短摘要");
+        var asset = new ReleaseAsset { Digest = "sha256:" + hex };
+        Check(asset.Sha256 == hex, "ReleaseAsset.digest 映射正确");
+    }
+
+    // ===================== 本地 mock 网络测试 =====================
+
+    private static async Task TestProbeAsync()
+    {
+        Section("真实吞吐探测（mock HTTP）");
+        byte[] data = MakeData(300 * 1024, 1);
+        await using var server = new MockHttpServer(_ => new MockResponse
+        {
+            Body = data,
+            ETag = "\"v1\"",
+            DelayPerChunkMs = 1
+        });
+        using var probe = new ChannelProbeService();
+
+        var r = await probe.CheckAsync(server.BaseUrl + "/asset.bin");
+        Check(r.Ok, "样本探测成功");
+        Check(r.StatusCode == 206, "Range 样本返回 206");
+        Check(r.SupportsRange, "记录支持 Range");
+        Check(r.TotalBytes == data.Length, "从 Content-Range 记录总大小");
+        Check(r.ETag == "\"v1\"", "记录 ETag");
+        Check(r.BytesRead == ChannelProbeService.DefaultSampleBytes, "只读取 256KB 样本");
+        Check(r.BytesPerSecond > 0, "记录正数吞吐");
+        Check(r.TtfbMs >= 1, "记录首字节耗时");
+
+        await using var htmlServer = new MockHttpServer(_ => new MockResponse
+        {
+            Body = Encoding.UTF8.GetBytes("<html><body>blocked</body></html>"),
+            ContentType = "text/html; charset=utf-8"
+        });
+        var html = await probe.CheckAsync(htmlServer.BaseUrl + "/not-a-real-file.bin");
+        Check(!html.Ok && html.FailureKind == ProbeFailureKind.Html, "HTML 错误页判为不可用");
+
+        await using var noRangeServer = new MockHttpServer(_ => new MockResponse
+        {
+            Body = data,
+            SupportsRange = false,
+            ETag = "\"v1\""
+        });
+        var noRange = await probe.CheckAsync(noRangeServer.BaseUrl + "/asset.bin");
+        Check(noRange.Ok && !noRange.SupportsRange, "服务器忽略 Range 时仍可用并标记单流");
+        Check(noRange.BytesRead == ChannelProbeService.DefaultSampleBytes, "忽略 Range 时仍只读 256KB 样本");
+
+        await using var slowServer = new MockHttpServer(_ => new MockResponse
+        {
+            Body = data,
+            WriteChunkBytes = 4096,
+            DelayPerChunkMs = 120
+        });
+        var sw = Stopwatch.StartNew();
+        var slow = await probe.CheckAsync(slowServer.BaseUrl + "/slow.bin");
+        sw.Stop();
+        Check(slow.Ok && slow.BytesRead > 0 && slow.BytesRead < data.Length, "慢通道超时后保留已读样本并给出吞吐下界");
+        Check(sw.Elapsed < TimeSpan.FromSeconds(5), "慢通道探测不会无限等待");
+    }
+
+    private static async Task TestMirrorUpdatesAsync()
+    {
+        Section("镜像清单更新与能力逐项验证（mock HTTP）");
+        MockHttpServer? serverRef = null;
+        await using var server = new MockHttpServer(req =>
+        {
+            if (req.Target.StartsWith("/manifest.json", StringComparison.Ordinal))
+            {
+                return MockResponse.Json(new
+                {
+                    version = 3,
+                    mirrors = new[]
+                    {
+                        new
+                        {
+                            name = "mock-mirror",
+                            prefix = serverRef!.BaseUrl + "/m/",
+                            release = true,
+                            raw = true,
+                            api = true
+                        }
+                    }
+                });
+            }
+
+            if (req.Target.Contains("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase))
+                return MockResponse.Text("mock raw body");
+            return MockResponse.Status(404);
+        });
+        serverRef = server;
+
+        using var probe = new ChannelProbeService();
+        var updater = new MirrorUpdateService(probe);
+        var settings = new AppSettings
+        {
+            ManifestVersion = 2,
+            Mirrors = new List<MirrorConfig>(),
+            History = new List<string>()
+        };
+        var result = await updater.UpdateAsync(settings, server.BaseUrl + "/manifest.json");
+        Check(result.Success && result.Added == 1, "新镜像通过已验证的 Raw 能力加入");
+        var added = settings.Mirrors.Single();
+        Check(added.Raw, "Raw 能力被保留");
+        Check(!added.Release && !added.Api, "未通过逐项验证的 Release/API 能力被关闭");
+        Check(settings.ManifestVersion == 3, "清单版本向前更新");
+        Check(settings.Mirrors.All(m => m.NormalizedPrefix.StartsWith(server.BaseUrl, StringComparison.Ordinal)), "清单未经过其他公共镜像中转");
+
+        var rollbackSettings = new AppSettings
+        {
+            ManifestVersion = 9,
+            Mirrors = new List<MirrorConfig>(),
+            History = new List<string>()
+        };
+        var rollback = await updater.UpdateAsync(rollbackSettings, server.BaseUrl + "/manifest.json");
+        Check(!rollback.Success && rollback.Message.Contains("过旧", StringComparison.Ordinal), "拒绝版本回滚");
+    }
+
+    private static async Task TestSingleStreamAndIntegrityAsync()
+    {
+        Section("单流下载、SHA-256 与失败换源（mock HTTP）");
+        string tmp = NewTempDir();
         try
         {
-            var rel = await api.GetLatestReleaseAsync("BurntSushi", "ripgrep", mirrors, cts.Token);
-            Check(rel != null && rel.Assets.Count > 0, $"读取最新 Release（tag={rel?.TagName}, 附件={rel?.Assets.Count}）");
-            Check(rel != null && rel.Assets.Any(a => a.Name.Contains("x86_64-pc-windows-msvc.zip") && a.Size > 0), "Release 附件包含大小信息");
+            byte[] good = MakeData(200 * 1024, 2);
+            byte[] bad = (byte[])good.Clone();
+            bad[0] ^= 0xFF;
+            string digest = Sha(good);
 
-            var repo = await api.GetRepoAsync("octocat", "Hello-World", mirrors, cts.Token);
-            Check(repo.DefaultBranch == "master" || repo.DefaultBranch == "main", $"读取仓库信息（default_branch={repo.DefaultBranch}）");
+            await using var goodServer = new MockHttpServer(_ => new MockResponse { Body = good, ETag = "\"good\"" });
+            await using var badServer = new MockHttpServer(_ => new MockResponse { Body = bad, ETag = "\"bad\"" });
+            var manager = NewManager(tmp);
 
-            var tagRel = await api.GetReleaseByTagAsync("BurntSushi", "ripgrep", "14.1.1", mirrors, cts.Token);
-            Check(tagRel.TagName == "14.1.1", "按 tag 读取 Release");
+            var verified = manager.Enqueue("verified.bin",
+                new[] { new DownloadCandidate("good", goodServer.BaseUrl + "/a.bin") }, good.Length, digest);
+            Check(await WaitTerminalAsync(verified, 15), "官方摘要下载在限时内完成");
+            Check(verified.Status == DownloadStatus.Completed && verified.VerificationState == VerificationState.Verified, "官方摘要正确时显示已验证");
+            Check(File.ReadAllBytes(verified.SavePath).SequenceEqual(good), "校验通过的内容正确");
+            Check(verified.ActualSha256 == digest, "保存实际 SHA-256");
+            Check(!File.Exists(verified.PartPath), "完成后无 .part 残留");
 
-            bool notFound = false;
-            try { await api.GetReleaseByTagAsync("BurntSushi", "ripgrep", "definitely-not-a-tag-xyz", mirrors, cts.Token); }
-            catch (GitHubApiException ex) when (ex.Kind == GitHubApiErrorKind.NotFound) { notFound = true; }
-            Check(notFound, "不存在的 tag 抛出 NotFound");
+            var unverified = manager.Enqueue("unverified.bin",
+                new[] { new DownloadCandidate("good", goodServer.BaseUrl + "/a.bin") }, good.Length, null);
+            Check(await WaitTerminalAsync(unverified, 15), "无摘要下载在限时内完成");
+            Check(unverified.Status == DownloadStatus.Completed && unverified.VerificationState == VerificationState.Unverified, "没有官方摘要时标记未验证");
+            Check(unverified.ActualSha256 == digest, "未验证任务仍记录实际哈希");
+
+            var tampered = manager.Enqueue("tampered.bin",
+                new[] { new DownloadCandidate("bad", badServer.BaseUrl + "/a.bin") }, good.Length, digest);
+            Check(await WaitTerminalAsync(tampered, 15), "同长度篡改下载在限时内结束");
+            Check(tampered.Status == DownloadStatus.Failed && tampered.VerificationState == VerificationState.Failed, "同长度篡改写 SHA-256 失败");
+            Check(!File.Exists(tampered.SavePath), "校验失败不产出正式文件");
+            Check(!File.Exists(tampered.PartPath), "校验失败不保留坏数据用于续传");
+
+            var fallback = manager.Enqueue("fallback.bin",
+                new[]
+                {
+                    new DownloadCandidate("bad", badServer.BaseUrl + "/a.bin"),
+                    new DownloadCandidate("good", goodServer.BaseUrl + "/a.bin")
+                }, good.Length, digest);
+            Check(await WaitTerminalAsync(fallback, 15), "校验失败后换源下载完成");
+            Check(fallback.Status == DownloadStatus.Completed && fallback.VerificationState == VerificationState.Verified, "换源后恢复已验证");
+            Check(fallback.CurrentChannel == "good" && File.ReadAllBytes(fallback.SavePath).SequenceEqual(good), "换源从零重下且内容正确");
         }
-        catch (Exception ex)
+        finally
         {
-            Check(false, "API 测试异常: " + ex.Message);
+            TryDeleteDir(tmp);
         }
     }
 
-    private static async Task TestHealthAsync()
+    private static async Task TestSegmentedDownloadsAsync()
     {
-        Section("可用性检测");
-        var health = new HealthCheckService();
-        var r1 = await health.CheckAsync("https://fastgit.cc/https://raw.githubusercontent.com/octocat/Hello-World/master/README");
-        Check(r1.Ok, $"fastgit.cc 检测通过（{r1.ElapsedMs} ms）");
-        var r2 = await health.CheckAsync("https://gh-proxy.com/https://raw.githubusercontent.com/octocat/Hello-World/master/README");
-        Check(r2.Ok, $"gh-proxy 检测通过（{r2.ElapsedMs} ms）");
-        var r3 = await health.CheckAsync("https://gh-proxy.com/https://raw.githubusercontent.com/octocat/Hello-World/master/definitely-missing-file-xyz");
-        Check(!r3.Ok, $"不存在的文件检测失败（{r3.Error}）");
-    }
-
-    private static async Task TestDownloaderAsync()
-    {
-        Section("内置下载器");
-        var tmp = Path.Combine(Path.GetTempPath(), "MirrorSpeedTests_" + Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(tmp);
-        var settings = new AppSettings { DownloadDir = tmp, AutoFallback = true, Mirrors = DefaultMirrors.Create() };
-        var mgr = new DownloadManager(() => settings);
-
-        // 1) 正常通过镜像下载
-        var okUrl = "https://fastgit.cc/https://raw.githubusercontent.com/octocat/Hello-World/master/README";
-        var okUrl2 = "https://gh-proxy.com/https://raw.githubusercontent.com/octocat/Hello-World/master/README";
-        var okUrl3 = "https://g.blfrp.cn/https://raw.githubusercontent.com/octocat/Hello-World/master/README";
-        var t1 = mgr.Enqueue("readme.txt", new[]
+        Section("分段并发下载与版本一致性（mock HTTP）");
+        string tmp = NewTempDir();
+        try
         {
-            new DownloadCandidate("fastgit.cc", okUrl),
-            new DownloadCandidate("gh-proxy", okUrl2),
-            new DownloadCandidate("blfrp", okUrl3)
-        }, null);
-        var done = await WaitAsync(t1, 30);
-        Check(done && t1.Status == DownloadStatus.Completed, $"镜像下载完成（status={t1.Status}, err={t1.ErrorMessage}）");
-        Check(File.Exists(t1.SavePath) && File.ReadAllText(t1.SavePath).Contains("Hello World!"), "下载内容正确");
-        Check(!File.Exists(t1.PartPath), "完成后没有残留 .part 文件");
+            byte[] content = MakeData(512 * 1024, 3);
+            string digest = Sha(content);
+            var options = SmallSegmentOptions(4);
+            var manager = NewManager(tmp, options);
 
-        // 2) 首选通道 404 → 自动切换备用通道
-        var badUrl = "https://fastgit.cc/https://raw.githubusercontent.com/octocat/Hello-World/master/definitely-missing-xyz.txt";
-        var t2 = mgr.Enqueue("fallback-test.txt", new[]
-        {
-            new DownloadCandidate("坏通道", badUrl),
-            new DownloadCandidate("gh-proxy", okUrl2)
-        }, null);
-        done = await WaitAsync(t2, 40);
-        Check(done && t2.Status == DownloadStatus.Completed, $"失败自动切换通道（status={t2.Status}, err={t2.ErrorMessage}）");
-        Check(t2.CurrentChannel == "gh-proxy", $"当前通道已切换到 gh-proxy（实际 {t2.CurrentChannel}）");
-        Check(File.Exists(t2.SavePath) && File.ReadAllText(t2.SavePath).Contains("Hello World!"), "切换后文件内容正确");
+            // 1) 单镜像 4 段并发
+            await using var server = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content,
+                ETag = "\"seg-v1\"",
+                DelayPerChunkMs = 25,
+                WriteChunkBytes = 16 * 1024
+            });
+            string url = server.BaseUrl + "/seg.bin";
+            var segmented = manager.Enqueue("segmented.bin",
+                new[] { SegmentCandidate("mirror", url, "\"seg-v1\"", content.Length) },
+                content.Length, digest);
+            Check(await WaitTerminalAsync(segmented, 20), "分段下载在限时内完成");
+            Check(segmented.Status == DownloadStatus.Completed && segmented.VerificationState == VerificationState.Verified, "分段下载完成后已验证");
+            Check(File.ReadAllBytes(segmented.SavePath).SequenceEqual(content), "分段合并内容正确");
+            Check(!Directory.Exists(segmented.PartsPath) && !File.Exists(segmented.PartPath), "分段完成后清理临时分片");
+            Check(server.MaxConcurrentHandlers >= 2, $"确实发生并发分段请求（最大并发 {server.MaxConcurrentHandlers}）");
 
-        // 3) 全部失败
-        var t3 = mgr.Enqueue("all-fail.txt", new[] { new DownloadCandidate("坏通道", badUrl) }, null);
-        done = await WaitAsync(t3, 30);
-        Check(done && t3.Status == DownloadStatus.Failed, $"全部失败时标记为 Failed（{t3.Status}）");
-        Check(!string.IsNullOrWhiteSpace(t3.ErrorMessage), $"失败原因有提示：{t3.ErrorMessage}");
+            // 2) 相同强 ETag 的两个镜像允许分担分段
+            await using var multiA = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content, ETag = "\"multi-v1\"", DelayPerChunkMs = 25
+            });
+            await using var multiB = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content, ETag = "\"multi-v1\"", DelayPerChunkMs = 25
+            });
+            var multi = manager.Enqueue("multi.bin",
+                new[]
+                {
+                    SegmentCandidate("A", multiA.BaseUrl + "/multi.bin", "\"multi-v1\"", content.Length),
+                    SegmentCandidate("B", multiB.BaseUrl + "/multi.bin", "\"multi-v1\"", content.Length)
+                }, content.Length, digest);
+            Check(await WaitTerminalAsync(multi, 20), "同 ETag 双镜像分段完成");
+            Check(multi.Status == DownloadStatus.Completed && multi.VerificationState == VerificationState.Verified, "双镜像分段结果已验证");
+            Check(multiA.RequestCount > 0 && multiB.RequestCount > 0, "同版本双镜像均参与分段");
+            Check(File.ReadAllBytes(multi.SavePath).SequenceEqual(content), "双镜像分段内容正确");
 
-        // 4) 取消后继续
-        var bigUrl = "https://fastgit.cc/https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-pc-windows-msvc.zip";
-        var bigPath = "https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-pc-windows-msvc.zip";
-        var t4 = mgr.Enqueue("rg.zip", new[]
-        {
-            new DownloadCandidate("fastgit.cc", bigUrl),
-            new DownloadCandidate("gh-proxy", "https://gh-proxy.com/" + bigPath),
-            new DownloadCandidate("blfrp", "https://g.blfrp.cn/" + bigPath)
-        }, null);
-        await Task.Delay(300);
-        mgr.Cancel(t4);
-        await Task.Delay(900);
-        Check(t4.Status == DownloadStatus.Canceled, $"取消后状态为 Canceled（实际 {t4.Status}）");
-        mgr.Resume(t4);
-        done = await WaitAsync(t4, 90);
-        Check(done && t4.Status == DownloadStatus.Completed, $"续传并完成（status={t4.Status}, err={t4.ErrorMessage}）");
-        if (t4.Status == DownloadStatus.Completed)
-        {
-            var fi = new FileInfo(t4.SavePath);
-            var head = new byte[2];
-            using (var fs = File.OpenRead(t4.SavePath)) { fs.ReadExactly(head, 0, 2); }
-            Check(fi.Length > 1_000_000 && head[0] == (byte)'P' && head[1] == (byte)'K', $"续传后文件完整且为 ZIP（{fi.Length} 字节）");
+            // 3) 不同 ETag 的镜像不得参与拼片
+            await using var singleA = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content, ETag = "\"only-a\"", DelayPerChunkMs = 25
+            });
+            await using var otherB = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content, ETag = "\"other-version\"", DelayPerChunkMs = 25
+            });
+            var isolated = manager.Enqueue("isolated.bin",
+                new[]
+                {
+                    SegmentCandidate("A", singleA.BaseUrl + "/isolated.bin", "\"only-a\"", content.Length),
+                    SegmentCandidate("B", otherB.BaseUrl + "/isolated.bin", "\"other-version\"", content.Length)
+                }, content.Length, digest);
+            Check(await WaitTerminalAsync(isolated, 20), "不同 ETag 场景下仍可完成");
+            Check(isolated.Status == DownloadStatus.Completed && isolated.VerificationState == VerificationState.Verified, "不同 ETag 场景结果已验证");
+            Check(otherB.RequestCount == 0, "不同 ETag 的镜像不参与分段");
+
+            // 4) 分段请求被忽略 Range 时回退单流
+            await using var noRange = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content, ETag = "\"no-range\"", SupportsRange = false, DelayPerChunkMs = 1
+            });
+            var fallback = manager.Enqueue("range-fallback.bin",
+                new[] { SegmentCandidate("no-range", noRange.BaseUrl + "/fallback.bin", "\"no-range\"", content.Length) },
+                content.Length, digest);
+            Check(await WaitTerminalAsync(fallback, 20), "Range 被忽略时回退单流并完成");
+            Check(fallback.Status == DownloadStatus.Completed && fallback.VerificationState == VerificationState.Verified, "单流回退结果已验证");
+            Check(File.ReadAllBytes(fallback.SavePath).SequenceEqual(content), "单流回退内容完整且未重复拼接");
+            Check(!Directory.Exists(fallback.PartsPath), "单流回退清理临时分片");
+
+            // 5) 分段完成后摘要错误仍要丢弃
+            await using var badContentServer = new MockHttpServer(_ => new MockResponse
+            {
+                Body = badBytes(content), ETag = "\"seg-bad\""
+            });
+            var badSeg = manager.Enqueue("bad-seg.bin",
+                new[] { SegmentCandidate("bad", badContentServer.BaseUrl + "/bad.bin", "\"seg-bad\"", content.Length) },
+                content.Length, digest);
+            Check(await WaitTerminalAsync(badSeg, 20), "分段摘要失败的下载在限时内结束");
+            Check(badSeg.Status == DownloadStatus.Failed && badSeg.VerificationState == VerificationState.Failed, "分段摘要失败标记为失败");
+            Check(!File.Exists(badSeg.SavePath) && !Directory.Exists(badSeg.PartsPath), "分段摘要失败后不保留正式文件或分片");
         }
-
-        // 5) 同名文件自动改名
-        var t5 = mgr.Enqueue("readme.txt", new[]
+        finally
         {
-            new DownloadCandidate("blfrp", okUrl3),
-            new DownloadCandidate("gh-proxy", okUrl2),
-            new DownloadCandidate("fastgit.cc", okUrl)
-        }, null);
-        done = await WaitAsync(t5, 50);
-        Check(done && t5.Status == DownloadStatus.Completed && t5.FileName == "readme (1).txt", $"重名文件自动改名（{t5.FileName}）");
-
-        try { Directory.Delete(tmp, true); } catch { }
+            TryDeleteDir(tmp);
+        }
     }
 
-    private static async Task<bool> WaitAsync(DownloadTask task, int seconds)
+    private static async Task TestSegmentedResumeAsync()
+    {
+        Section("分段暂停续传（mock HTTP）");
+        string tmp = NewTempDir();
+        try
+        {
+            byte[] content = MakeData(1024 * 1024, 7);
+            await using var server = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content,
+                ETag = "\"seg-resume\"",
+                DelayPerChunkMs = 60
+            });
+            var manager = NewManager(tmp, SmallSegmentOptions(2));
+            var task = manager.Enqueue("seg-resume.bin", new[]
+            {
+                SegmentCandidate("mirror", server.BaseUrl + "/resume.bin", "\"seg-resume\"", content.Length)
+            }, content.Length, Sha(content));
+
+            bool partial = false;
+            var deadline = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (task.Status == DownloadStatus.Downloading && task.BytesReceived >= 350 * 1024)
+                {
+                    partial = true;
+                    break;
+                }
+                await Task.Delay(10);
+            }
+            Check(partial, "分段下载在取消前已推进多个分片");
+            manager.Cancel(task);
+            Check(await WaitCanceledAsync(task, 5), "分段取消后状态为已暂停");
+
+            var completedStarts = new HashSet<long>();
+            if (Directory.Exists(task.PartsPath))
+            {
+                foreach (var file in Directory.EnumerateFiles(task.PartsPath, "chunk-*.bin"))
+                {
+                    string name = Path.GetFileNameWithoutExtension(file);
+                    if (new FileInfo(file).Length == 128 * 1024 &&
+                        int.TryParse(name.AsSpan("chunk-".Length), out int index))
+                    {
+                        completedStarts.Add(index * 128L * 1024);
+                    }
+                }
+            }
+            Check(completedStarts.Count > 0, "取消后保留已完成分片与状态");
+
+            int before = server.Requests.Count;
+            manager.Resume(task);
+            bool done = await WaitTerminalAsync(task, 25);
+            Check(done && task.Status == DownloadStatus.Completed && task.VerificationState == VerificationState.Verified,
+                "分段暂停后继续并校验通过");
+            var resumedRanges = server.Requests.Skip(before)
+                .Where(r => r.RangeFrom.HasValue)
+                .Select(r => r.RangeFrom!.Value)
+                .ToList();
+            Check(completedStarts.All(start => !resumedRanges.Contains(start)), "续传不会重下已完成分片");
+            Check(File.ReadAllBytes(task.SavePath).SequenceEqual(content), "分段续传后内容完整");
+            Check(!Directory.Exists(task.PartsPath) && !File.Exists(task.PartPath), "分段续传完成清理临时文件");
+        }
+        finally
+        {
+            TryDeleteDir(tmp);
+        }
+    }
+
+    private static async Task TestRetryAfterAsync()
+    {
+        Section("429 / Retry-After 重试（mock HTTP）");
+        string tmp = NewTempDir();
+        try
+        {
+            byte[] content = MakeData(128 * 1024, 4);
+            int calls = 0;
+            await using var server = new MockHttpServer(_ =>
+            {
+                int call = Interlocked.Increment(ref calls);
+                return call == 1
+                    ? MockResponse.Status(429, "1")
+                    : new MockResponse { Body = content };
+            });
+            var options = new DownloadOptions
+            {
+                MaxTransientRetries = 1,
+                MaxRetryAfter = TimeSpan.FromSeconds(2),
+                RetryJitterMilliseconds = 0
+            };
+            var manager = NewManager(tmp, options);
+            var sw = Stopwatch.StartNew();
+            var task = manager.Enqueue("retry-after.bin",
+                new[] { new DownloadCandidate("rate-limited", server.BaseUrl + "/file.bin") }, content.Length, Sha(content));
+            bool done = await WaitTerminalAsync(task, 10);
+            sw.Stop();
+            Check(done && task.Status == DownloadStatus.Completed && task.VerificationState == VerificationState.Verified, "429 后按 Retry-After 重试成功");
+            Check(server.RequestCount == 2, "429 后只重试一次并成功");
+            Check(sw.Elapsed >= TimeSpan.FromMilliseconds(800), $"实际等待了 Retry-After（{sw.Elapsed.TotalMilliseconds:0} ms）");
+            Check(File.ReadAllBytes(task.SavePath).SequenceEqual(content), "重试后的文件内容正确");
+        }
+        finally
+        {
+            TryDeleteDir(tmp);
+        }
+    }
+
+    private static async Task TestLowSpeedFailoverAsync()
+    {
+        Section("持续低速切换（mock HTTP）");
+        string tmp = NewTempDir();
+        try
+        {
+            byte[] content = MakeData(512 * 1024, 5);
+            await using var slowServer = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content,
+                WriteChunkBytes = 4096,
+                DelayPerChunkMs = 100
+            });
+            await using var fastServer = new MockHttpServer(_ => new MockResponse { Body = content });
+            var options = new DownloadOptions
+            {
+                SegmentConnections = 1,
+                LowSpeedWarmup = TimeSpan.FromMilliseconds(100),
+                LowSpeedWindow = TimeSpan.FromMilliseconds(400),
+                MaxTransientRetries = 0
+            };
+            var manager = NewManager(tmp, options);
+            var task = manager.Enqueue("slow-to-fast.bin", new[]
+            {
+                new DownloadCandidate("slow", slowServer.BaseUrl + "/slow.bin", ThroughputBps: 1_000_000),
+                new DownloadCandidate("fast", fastServer.BaseUrl + "/fast.bin", ThroughputBps: 1_000_000)
+            }, content.Length, Sha(content));
+            bool done = await WaitTerminalAsync(task, 20);
+            Check(done && task.Status == DownloadStatus.Completed && task.VerificationState == VerificationState.Verified, "持续低速会切换通道并完成");
+            Check(task.CurrentChannel == "fast" && fastServer.RequestCount > 0, "低速通道确实被替换");
+            Check(File.ReadAllBytes(task.SavePath).SequenceEqual(content), "低速切换后的内容正确");
+        }
+        finally
+        {
+            TryDeleteDir(tmp);
+        }
+    }
+
+    private static async Task TestResumeAndPartSafetyAsync()
+    {
+        Section("暂停续传与跨源 .part 安全（mock HTTP）");
+        string tmp = NewTempDir();
+        try
+        {
+            byte[] content = MakeData(1024 * 1024, 6);
+            await using var server = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content,
+                ETag = "\"resume-v1\"",
+                SupportsRange = true,
+                WriteChunkBytes = 16 * 1024,
+                DelayPerChunkMs = 30
+            });
+            var options = new DownloadOptions { SegmentConnections = 1 };
+            var manager = NewManager(tmp, options);
+            var task = manager.Enqueue("resume.bin", new[]
+            {
+                new DownloadCandidate("mirror", server.BaseUrl + "/resume.bin", 0, true, content.Length, "\"resume-v1\"")
+            }, content.Length, Sha(content));
+
+            bool started = false;
+            var deadline = DateTime.UtcNow.AddSeconds(8);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (task.Status == DownloadStatus.Downloading && task.BytesReceived >= 64 * 1024)
+                {
+                    started = true;
+                    break;
+                }
+                await Task.Delay(10);
+            }
+            Check(started, "下载在取消前已写入部分数据");
+            manager.Cancel(task);
+            Check(await WaitCanceledAsync(task, 5), "取消后状态为已暂停");
+            Check(File.Exists(task.PartPath) && new FileInfo(task.PartPath).Length > 0, "暂停保留 .part 断点");
+            long partLength = File.Exists(task.PartPath) ? new FileInfo(task.PartPath).Length : 0;
+            manager.Resume(task);
+            bool done = await WaitTerminalAsync(task, 20);
+            Check(done && task.Status == DownloadStatus.Completed && task.VerificationState == VerificationState.Verified, "同源暂停后续传并校验通过");
+            Check(partLength < content.Length, "续传没有从头重下");
+            Check(File.ReadAllBytes(task.SavePath).SequenceEqual(content), "续传后内容完整");
+            Check(!File.Exists(task.PartPath), "续传完成后无 .part 残留");
+
+            // 不同来源、不同 ETag：不能复用失败源留下的 .part
+            byte[] wrong = badBytes(content);
+            await using var interrupted = new MockHttpServer(_ => new MockResponse
+            {
+                Body = wrong,
+                ETag = "\"different-source\"",
+                SupportsRange = true,
+                TruncateAfterBytes = 128 * 1024
+            });
+            await using var goodServer = new MockHttpServer(_ => new MockResponse
+            {
+                Body = content,
+                ETag = "\"good-source\"",
+                SupportsRange = true
+            });
+            var safeTask = manager.Enqueue("cross-source.bin", new[]
+            {
+                new DownloadCandidate("interrupted", interrupted.BaseUrl + "/a.bin", 0, true, content.Length, "\"different-source\""),
+                new DownloadCandidate("good", goodServer.BaseUrl + "/a.bin", 0, true, content.Length, "\"good-source\"")
+            }, content.Length, Sha(content));
+            bool safeDone = await WaitTerminalAsync(safeTask, 20);
+            Check(safeDone && safeTask.Status == DownloadStatus.Completed && safeTask.VerificationState == VerificationState.Verified, "失败源断点不会污染换源结果");
+            Check(safeTask.CurrentChannel == "good" && File.ReadAllBytes(safeTask.SavePath).SequenceEqual(content), "跨源换源从零重下正确内容");
+        }
+        finally
+        {
+            TryDeleteDir(tmp);
+        }
+    }
+
+    // ===================== 测试辅助 =====================
+
+    private static DownloadManager NewManager(string dir, DownloadOptions? options = null)
+    {
+        var settings = new AppSettings
+        {
+            DownloadDir = dir,
+            AutoFallback = true,
+            Mirrors = new List<MirrorConfig>()
+        };
+        return new DownloadManager(() => settings, options);
+    }
+
+    private static DownloadOptions SmallSegmentOptions(int connections) => new()
+    {
+        SegmentThresholdBytes = 256 * 1024,
+        SegmentConnections = connections,
+        MinSegmentChunkBytes = 64 * 1024,
+        MaxSegmentChunkBytes = 128 * 1024,
+        LowSpeedWarmup = TimeSpan.FromSeconds(5),
+        LowSpeedWindow = TimeSpan.FromSeconds(5)
+    };
+
+    private static DownloadCandidate SegmentCandidate(string name, string url, string etag, long total) =>
+        new(name, url, ThroughputBps: 1_000_000, SupportsRange: true, TotalBytes: total, ETag: etag);
+
+    private static byte[] MakeData(int length, int seed)
+    {
+        byte[] data = new byte[length];
+        new Random(seed).NextBytes(data);
+        return data;
+    }
+
+    private static byte[] badBytes(byte[] source)
+    {
+        byte[] copy = (byte[])source.Clone();
+        copy[^1] ^= 0xFF;
+        return copy;
+    }
+
+    private static string Sha(byte[] data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+
+    private static string NewTempDir()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "MirrorSpeedTests_" + Guid.NewGuid().ToString("N")[..10]);
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private static void TryDeleteDir(string path)
+    {
+        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
+        catch { /* 测试临时目录清理失败不影响断言结果 */ }
+    }
+
+    private static async Task<bool> WaitTerminalAsync(DownloadTask task, int seconds)
     {
         var deadline = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < deadline)
         {
             if (task.Status is DownloadStatus.Completed or DownloadStatus.Failed) return true;
-            await Task.Delay(150);
+            await Task.Delay(25);
+        }
+        return false;
+    }
+
+    private static async Task<bool> WaitCanceledAsync(DownloadTask task, int seconds)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(seconds);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (task.Status == DownloadStatus.Canceled) return true;
+            await Task.Delay(25);
         }
         return false;
     }

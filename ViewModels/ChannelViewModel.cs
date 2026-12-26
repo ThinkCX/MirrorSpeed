@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using MirrorSpeed.Models;
+using MirrorSpeed.Services;
 
 namespace MirrorSpeed.ViewModels;
 
@@ -8,13 +9,17 @@ public enum ChannelStatus { Unknown, Checking, Available, Failed }
 
 public sealed class ChannelViewModel : ObservableObject
 {
-    private static readonly Brush UnknownBrush = Freeze(Color.FromRgb(0x8A, 0x91, 0x9C));
-    private static readonly Brush CheckingBrush = Freeze(Color.FromRgb(0xF7, 0x90, 0x09));
-    private static readonly Brush AvailableBrush = Freeze(Color.FromRgb(0x12, 0xB7, 0x6A));
-    private static readonly Brush FailedBrush = Freeze(Color.FromRgb(0xF0, 0x44, 0x38));
+    private static readonly Brush UnknownBrush = Freeze(Color.FromRgb(0x8E, 0x8E, 0x93));
+    private static readonly Brush CheckingBrush = Freeze(Color.FromRgb(0xFF, 0x9F, 0x0A));
+    private static readonly Brush AvailableBrush = Freeze(Color.FromRgb(0x34, 0xC7, 0x59));
+    private static readonly Brush FailedBrush = Freeze(Color.FromRgb(0xFF, 0x3B, 0x30));
 
     private ChannelStatus _status = ChannelStatus.Unknown;
     private long _elapsedMs;
+    private double _throughputBps;
+    private bool _supportsRange;
+    private long? _totalBytes;
+    private string? _etag;
     private string? _error;
     private bool _isFastest;
 
@@ -29,9 +34,11 @@ public sealed class ChannelViewModel : ObservableObject
     public string DisplayUrl => Option.Command ?? Option.Url;
     public string IconGlyph => IsDirect ? "\uE774" : Name == "jsDelivr" ? "\uE753" : "\uE896";
 
-    /// <summary>下载时保存的文件名与预期大小（由界面层在分析完成后填入）。</summary>
+    /// <summary>下载时保存的文件名、预期大小与官方摘要（由界面层在分析完成后填入）。</summary>
     public string FileName { get; set; } = "";
     public long? ExpectedSize { get; set; }
+    public string? ExpectedSha256 { get; set; }
+
     public string PillTooltip => IsCommand
         ? $"点击复制克隆命令（{Name}）\n{Option.Command}"
         : $"点击通过 {Name} 下载\n{Url}";
@@ -51,8 +58,35 @@ public sealed class ChannelViewModel : ObservableObject
         get => _elapsedMs;
         set
         {
-            if (SetProperty(ref _elapsedMs, value)) OnPropertyChanged(nameof(StatusText));
+            if (SetProperty(ref _elapsedMs, value)) RaiseStatus();
         }
+    }
+
+    public double ThroughputBps
+    {
+        get => _throughputBps;
+        set
+        {
+            if (SetProperty(ref _throughputBps, value)) RaiseStatus();
+        }
+    }
+
+    public bool SupportsRange
+    {
+        get => _supportsRange;
+        set => SetProperty(ref _supportsRange, value);
+    }
+
+    public long? TotalBytes
+    {
+        get => _totalBytes;
+        set => SetProperty(ref _totalBytes, value);
+    }
+
+    public string? ETag
+    {
+        get => _etag;
+        set => SetProperty(ref _etag, value);
     }
 
     public string? Error
@@ -80,13 +114,38 @@ public sealed class ChannelViewModel : ObservableObject
     public string StatusText => Status switch
     {
         ChannelStatus.Unknown => "未测速",
-        ChannelStatus.Checking => "测速中…",
-        ChannelStatus.Available => $"可用 · {FormatMs(ElapsedMs)}",
+        ChannelStatus.Checking => "吞吐测速中…",
+        ChannelStatus.Available => ThroughputBps > 0
+            ? $"可用 · {Formats.Speed(ThroughputBps)}"
+            : "可用",
         ChannelStatus.Failed => string.IsNullOrWhiteSpace(Error) ? "不可用" : $"不可用 · {Error}",
         _ => ""
     };
 
-    public string StatusDetail => string.IsNullOrWhiteSpace(Option.Note) ? StatusText : $"{Option.Note}\n{StatusText}";
+    public string StatusDetail
+    {
+        get
+        {
+            var lines = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Option.Note)) lines.Add(Option.Note!);
+            if (Status == ChannelStatus.Available)
+            {
+                var measured = ThroughputBps > 0 ? $"实测吞吐 {Formats.Speed(ThroughputBps)}" : "实测可用";
+                measured += $" · 首字节 {FormatMs(ElapsedMs)}";
+                measured += SupportsRange ? " · 支持 Range 分段" : " · 单流下载";
+                lines.Add(measured);
+            }
+            else if (Status == ChannelStatus.Checking)
+            {
+                lines.Add("正在下载最多 256KB 样本测量吞吐…");
+            }
+            else
+            {
+                lines.Add(StatusText);
+            }
+            return string.Join("\n", lines);
+        }
+    }
 
     public Brush StatusBrush => Status switch
     {
@@ -111,14 +170,22 @@ public sealed class ChannelViewModel : ObservableObject
     {
         Error = null;
         ElapsedMs = 0;
+        ThroughputBps = 0;
+        SupportsRange = false;
+        TotalBytes = null;
+        ETag = null;
         Status = ChannelStatus.Checking;
     }
 
-    public void SetResult(bool ok, long elapsedMs, string? error)
+    public void SetResult(ProbeResult result)
     {
-        ElapsedMs = elapsedMs;
-        Error = ok ? null : error;
-        Status = ok ? ChannelStatus.Available : ChannelStatus.Failed;
+        ElapsedMs = result.TtfbMs;
+        ThroughputBps = result.Ok ? result.BytesPerSecond : 0;
+        SupportsRange = result.Ok && result.SupportsRange;
+        TotalBytes = result.TotalBytes;
+        ETag = result.ETag;
+        Error = result.Ok ? null : result.Error;
+        Status = result.Ok ? ChannelStatus.Available : ChannelStatus.Failed;
     }
 
     private void RaiseStatus()

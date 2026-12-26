@@ -5,17 +5,17 @@ namespace MirrorSpeed.Controls;
 
 public enum NeuDepth
 {
-    /// <summary>凸起：左上高光 + 右下阴影（双层柔和阴影）。</summary>
+    /// <summary>悬浮：柔和环境阴影 + 接触阴影，适合主卡片。</summary>
     Raised,
-    /// <summary>轻凸起：仅一层浅阴影 + 高光描边，适合列表里的大量卡片。</summary>
+    /// <summary>轻抬升：单层浅阴影 + 高光描边，适合列表与子卡片。</summary>
     Soft,
-    /// <summary>凹陷：内阴影质感，用于输入框、提示条等。</summary>
+    /// <summary>内凹：浅灰底与柔和内边框，用于输入框、提示条等。</summary>
     Inset,
     /// <summary>纯平：无阴影，仅细描边。</summary>
     Flat
 }
 
-/// <summary>Neumorphism 风格容器：灰度面板 + 可调深度的柔和阴影。样式与模板在 Themes/Theme.xaml。</summary>
+/// <summary>轻材质容器：圆角、柔和阴影和细描边；样式与模板在 Themes/Theme.xaml。</summary>
 public class NeuSurface : ContentControl
 {
     public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(

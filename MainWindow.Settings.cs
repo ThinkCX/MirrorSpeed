@@ -334,7 +334,15 @@ public partial class MainWindow
     {
         UpdateDownloadsUi();
         if (task.Status == DownloadStatus.Completed)
-            ShowToast($"下载完成 · {task.FileName}", ToastKind.Success);
+        {
+            var verify = task.VerificationState switch
+            {
+                VerificationState.Verified => " · SHA-256 已验证",
+                VerificationState.Unverified => " · 未验证",
+                _ => ""
+            };
+            ShowToast($"下载完成 · {task.FileName}{verify}", ToastKind.Success);
+        }
         else if (task.Status == DownloadStatus.Failed)
         {
             var reason = string.IsNullOrWhiteSpace(task.ErrorMessage) ? "" : $" · {task.ErrorMessage}";

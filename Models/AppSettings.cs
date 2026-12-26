@@ -16,6 +16,9 @@ public sealed class AppSettings
     /// <summary>镜像列表最近一次更新时间（本地时间字符串）。</summary>
     public string? LastUpdateLocal { get; set; }
 
+    /// <summary>当前已接受的镜像清单版本，用于拒绝版本回滚。</summary>
+    public int ManifestVersion { get; set; }
+
     public List<MirrorConfig> Mirrors { get; set; } = new();
 
     public List<string> History { get; set; } = new();

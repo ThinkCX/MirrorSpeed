@@ -1,12 +1,12 @@
 ; MirrorSpeed NSIS 安装脚本（按当前用户安装，无需管理员权限）
-; 编译：makensis.exe installer\MirrorSpeed.nsi
+; 编译：makensis.exe /INPUTCHARSET UTF8 "<仓库绝对路径>\installer\MirrorSpeed.nsi"
 ; 输出：dist\MirrorSpeed-Setup-<版本>.exe
 
 Unicode true
 !define ROOT "${__FILEDIR__}\.."
 
 !define APP_NAME "MirrorSpeed"
-!define APP_VERSION "1.0.1"
+!define APP_VERSION "1.2.1"
 !define APP_EXE "MirrorSpeed.exe"
 !define APP_REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MirrorSpeed"
 
@@ -22,7 +22,7 @@ ShowUninstDetails show
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 
-VIProductVersion "1.0.1.0"
+VIProductVersion "1.2.1.0"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey "FileDescription" "${APP_NAME} 安装程序"
@@ -38,7 +38,7 @@ VIAddVersionKey "LegalCopyright" "${APP_NAME}"
 !define MUI_ABORTWARNING_CANCEL_DEFAULT
 
 !define MUI_WELCOMEPAGE_TITLE "安装 ${APP_NAME}"
-!define MUI_WELCOMEPAGE_TEXT "MirrorSpeed 是一个 GitHub 链接加速下载工具：粘贴链接，自动匹配并测速镜像通道，用内置下载器完成下载。$\r$\n$\r$\n安装到当前用户目录，无需管理员权限；会自动创建开始菜单与桌面快捷方式。$\r$\n$\r$\n点击“下一步”继续。"
+!define MUI_WELCOMEPAGE_TEXT "MirrorSpeed 是一个 GitHub 链接加速下载工具：粘贴链接，自动匹配镜像并实测吞吐，支持 8 段并发下载与 SHA-256 完整性校验。全新轻量浅色界面，操作与切换更顺滑。$\r$\n$\r$\n安装到当前用户目录，无需管理员权限；会自动创建开始菜单与桌面快捷方式。$\r$\n$\r$\n点击“下一步”继续。"
 
 !define MUI_DIRECTORYPAGE_TEXT_TOP "请选择 ${APP_NAME} 的安装位置，点击“浏览”可更改目录。"
 

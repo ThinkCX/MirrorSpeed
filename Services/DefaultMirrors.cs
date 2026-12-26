@@ -4,13 +4,16 @@ namespace MirrorSpeed.Services;
 
 public static class DefaultMirrors
 {
-    /// <summary>默认在线镜像列表地址（由 MirrorSpeed 维护的 mirrors.json 镜像页）。</summary>
-    public const string DefaultUpdateUrl = "https://dpaste.com/BHPWQN3HA.txt";
+    /// <summary>内置清单结构与默认清单版本；低于该版本的远端清单会被拒绝。</summary>
+    public const int ManifestVersion = 2;
 
-    /// <summary>默认地址失效时的备用镜像页。</summary>
+    /// <summary>默认在线清单：本仓库固定原始地址，不再使用匿名粘贴站。</summary>
+    public const string DefaultUpdateUrl = "https://raw.githubusercontent.com/ThinkCX/MirrorSpeed/main/Assets/mirrors.json";
+
+    /// <summary>默认地址失效时的备用 CDN 地址。</summary>
     public static readonly string[] DefaultUpdateBackupUrls =
     {
-        "https://paste.rs/oiA2m"
+        "https://cdn.jsdelivr.net/gh/ThinkCX/MirrorSpeed@main/Assets/mirrors.json"
     };
 
     public static List<MirrorConfig> Create() => new()
@@ -73,8 +76,8 @@ public static class DefaultMirrors
 
     public static object BuildPayload() => new
     {
-        version = 1,
-        updatedAt = "2026-12-25",
+        version = ManifestVersion,
+        updatedAt = "2026-12-26",
         description = "MirrorSpeed 默认镜像列表。字段：name / prefix / enabled / release / raw / archive / clone / gist / api / note",
         mirrors = Create().Select(m => new
         {

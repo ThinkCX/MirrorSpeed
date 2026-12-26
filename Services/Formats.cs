@@ -60,7 +60,7 @@ public static class Formats
         var ext = Path.GetExtension(fileName);
         var candidate = Path.Combine(dir, fileName);
         int i = 1;
-        while (File.Exists(candidate) || File.Exists(candidate + ".part"))
+        while (File.Exists(candidate) || File.Exists(candidate + ".part") || Directory.Exists(candidate + ".parts"))
         {
             candidate = Path.Combine(dir, $"{baseName} ({i}){ext}");
             i++;
@@ -90,4 +90,18 @@ public static class Formats
 
     public static bool LooksLikeUrl(string text) =>
         Regex.IsMatch(text ?? "", @"^https?://[^\s]+$", RegexOptions.IgnoreCase);
+
+    /// <summary>规范化 GitHub digest / 用户输入：接受带或不带 "sha256:" 前缀的 64 位十六进制。</summary>
+    public static string? NormalizeSha256(string? value)
+    {
+        var s = (value ?? "").Trim();
+        if (s.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            s = s.Substring("sha256:".Length).Trim();
+        if (s.Length != 64) return null;
+        foreach (var c in s)
+        {
+            if (!Uri.IsHexDigit(c)) return null;
+        }
+        return s.ToLowerInvariant();
+    }
 }

@@ -267,7 +267,7 @@ public partial class MainWindow
         int i = 0;
         void Step(FrameworkElement el)
         {
-            if (el.Visibility == Visibility.Visible) AnimateIn(el, 30 + (i++) * 65);
+            if (el.Visibility == Visibility.Visible) AnimateIn(el, 22 + (i++) * 58);
         }
         Step(HeaderCard);
         Step(NoticeBar);
@@ -288,7 +288,7 @@ public partial class MainWindow
                 MainScroll.UpdateLayout();
                 var pos = ResultPanel.TranslatePoint(new Point(0, 0), MainScroll);
                 var target = Math.Max(0, MainScroll.VerticalOffset + pos.Y - 8);
-                Controls.SmoothScroll.AnimateTo(MainScroll, target, 560);
+                Controls.SmoothScroll.AnimateTo(MainScroll, target, 620);
             }
             catch
             {
@@ -319,21 +319,21 @@ public partial class MainWindow
             label = "Gist 文件";
             subtitle = $"{owner}Gist {ShortId(target.GistId)}";
             glyph = "\uE943";
-            color = "#7C5CFF";
+            color = "#AF52DE";
         }
         else if (target.Kind == TargetKind.Raw)
         {
             label = "Raw 文件";
             subtitle = $"{target.Owner}/{target.Repo}" + (string.IsNullOrWhiteSpace(target.Ref) ? "" : $" · {target.Ref}");
             glyph = "\uE7C3";
-            color = "#12B76A";
+            color = "#34C759";
         }
         else
         {
             label = "文件";
             subtitle = $"{target.Owner}/{target.Repo}" + (string.IsNullOrWhiteSpace(target.Ref) ? "" : $" · {target.Ref}");
             glyph = "\uE7C3";
-            color = "#12B76A";
+            color = "#34C759";
         }
 
         SetHeader(glyph, label, fileName, subtitle, color);
@@ -343,7 +343,7 @@ public partial class MainWindow
         SingleChannelsList.ItemsSource = _singleChannels;
         SingleSection.Visibility = Visibility.Visible;
         SingleSectionTitle.Text = "下载通道";
-        SingleSectionSub.Text = "测速中…";
+        SingleSectionSub.Text = "吞吐测速中…";
     }
 
     private void AnalyzeArchive(GitHubTarget target)
@@ -353,14 +353,14 @@ public partial class MainWindow
             : Formats.FileNameFromUrl(target.OriginalUrl);
 
         var subtitle = $"{target.Owner}/{target.Repo}" + (string.IsNullOrWhiteSpace(target.Ref) ? "" : $" · {target.Ref}");
-        SetHeader("\uE8B7", "源码包", fileName, subtitle, "#F79009");
+        SetHeader("\uE8B7", "源码包", fileName, subtitle, "#FF9F0A");
 
         var options = ChannelBuilder.ForFile(target, _settings.Mirrors);
         _singleChannels = options.Select(o => MakeChannel(o, fileName, null)).ToList();
         SingleChannelsList.ItemsSource = _singleChannels;
         SingleSection.Visibility = Visibility.Visible;
         SingleSectionTitle.Text = "下载通道";
-        SingleSectionSub.Text = "测速中…";
+        SingleSectionSub.Text = "吞吐测速中…";
     }
 
     private async Task AnalyzeReleaseAssetAsync(GitHubTarget target, CancellationToken ct)
@@ -371,7 +371,7 @@ public partial class MainWindow
 
         SetHeader("\uE896", "Release 附件", fileName,
             $"{target.Owner}/{target.Repo}",
-            "#2F6BFF", target.Tag);
+            "#007AFF", target.Tag);
 
         var options = ChannelBuilder.ForFile(target, _settings.Mirrors);
         var channels = options.Select(o => MakeChannel(o, fileName, null)).ToList();
@@ -379,11 +379,15 @@ public partial class MainWindow
         SingleChannelsList.ItemsSource = channels;
         SingleSection.Visibility = Visibility.Visible;
         SingleSectionTitle.Text = "下载通道";
-        SingleSectionSub.Text = "测速中…";
+        SingleSectionSub.Text = "吞吐测速中…";
 
-        // 后台查询附件大小（用于进度百分比，不阻塞界面）
+        // 优先拿到官方大小与 SHA-256 后再允许开始下载，避免“摘要还没查到就抢先下载成未验证”。
         if (!string.IsNullOrWhiteSpace(target.Tag))
-            _ = EnrichAssetSizeAsync(target, fileName, channels, ct);
+        {
+            using var enrichCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            enrichCts.CancelAfter(TimeSpan.FromSeconds(5));
+            await EnrichAssetSizeAsync(target, fileName, channels, enrichCts.Token);
+        }
 
         await Task.CompletedTask;
     }
@@ -396,11 +400,20 @@ public partial class MainWindow
             if (ct.IsCancellationRequested) return;
             var asset = rel.Assets.FirstOrDefault(a => string.Equals(a.Name, fileName, StringComparison.OrdinalIgnoreCase))
                         ?? rel.Assets.FirstOrDefault(a => string.Equals(a.Name, target.AssetName, StringComparison.OrdinalIgnoreCase));
-            if (asset == null || asset.Size <= 0) return;
+            if (asset == null) return;
 
-            foreach (var c in channels) c.ExpectedSize = asset.Size;
+            var digest = asset.Sha256;
+            foreach (var c in channels)
+            {
+                if (asset.Size > 0) c.ExpectedSize = asset.Size;
+                if (!string.IsNullOrEmpty(digest)) c.ExpectedSha256 = digest;
+            }
             if (ct.IsCancellationRequested) return;
-            HeaderSubText.Text = $"{target.Owner}/{target.Repo} · {Formats.Bytes(asset.Size)}";
+            if (asset.Size > 0)
+            {
+                HeaderSubText.Text = $"{target.Owner}/{target.Repo} · {Formats.Bytes(asset.Size)}"
+                    + (string.IsNullOrEmpty(digest) ? "" : " · 官方 SHA-256 可用");
+            }
         }
         catch (OperationCanceledException)
         {
@@ -415,7 +428,7 @@ public partial class MainWindow
     private void AnalyzeTree(GitHubTarget target)
     {
         var refName = string.IsNullOrWhiteSpace(target.Ref) ? "HEAD" : target.Ref!;
-        SetHeader("\uE8B7", "目录", $"{target.Owner}/{target.Repo}", refName, "#F79009");
+        SetHeader("\uE8B7", "目录", $"{target.Owner}/{target.Repo}", refName, "#FF9F0A");
 
         var archive = ChannelBuilder.ArchiveFromRef(target.Owner, target.Repo, refName);
         var vm = BuildAssetVm(archive.DisplayName, "ZIP",
@@ -452,7 +465,7 @@ public partial class MainWindow
         var title = string.IsNullOrWhiteSpace(gist.Description) ? $"Gist {ShortId(target.GistId)}" : gist.Description!.Trim();
         SetHeader("\uE943", "Gist", title,
             $"{ownerLogin} · {files.Count} 个文件",
-            "#7C5CFF");
+            "#AF52DE");
 
         var assets = new List<AssetViewModel>();
         foreach (var f in files)
@@ -506,7 +519,7 @@ public partial class MainWindow
         metaBits.Add("★ " + Formats.Count(repo.StargazersCount));
         metaBits.Add(repo.DefaultBranch);
         SetHeader("\uE774", "仓库", $"{target.Owner}/{target.Repo}",
-            string.Join(" · ", metaBits), "#17191C");
+            string.Join(" · ", metaBits), "#1D1D1F");
 
         if (relError != null)
             ShowNotice("Release 信息不可用，已提供源码与克隆");
@@ -569,7 +582,7 @@ public partial class MainWindow
         }
 
         SetHeader("\uE734", "Release", $"{target.Owner}/{target.Repo}", subtitle,
-            "#7C5CFF", rel?.TagName ?? target.Tag);
+            "#AF52DE", rel?.TagName ?? target.Tag);
 
         if (notice != null) ShowNotice(notice);
         else if (rel != null && rel.Assets.Count == 0)
@@ -594,7 +607,7 @@ public partial class MainWindow
                     Kind = TargetKind.ReleaseAsset, OriginalUrl = a.BrowserDownloadUrl,
                     Owner = owner, Repo = repo, Tag = rel.TagName, AssetName = a.Name, DisplayName = a.Name
                 }, mirrors);
-                assets.Add(BuildAssetVm(a.Name, meta, options, a.Size > 0 ? a.Size : null));
+                assets.Add(BuildAssetVm(a.Name, meta, options, a.Size > 0 ? a.Size : null, a.Sha256));
             }
 
             if (assets.Count > 0)
@@ -643,10 +656,18 @@ public partial class MainWindow
         CloneSectionSub.Text = $"{_cloneChannels.Count} 个通道";
     }
 
-    private static ChannelViewModel MakeChannel(ChannelOption opt, string fileName, long? expectedSize) =>
-        new(opt) { FileName = fileName, ExpectedSize = expectedSize };
+    private static ChannelViewModel MakeChannel(
+        ChannelOption opt, string fileName, long? expectedSize, string? expectedSha256 = null) =>
+        new(opt)
+        {
+            FileName = fileName,
+            ExpectedSize = expectedSize,
+            ExpectedSha256 = expectedSha256
+        };
 
-    private static AssetViewModel BuildAssetVm(string? name, string meta, IEnumerable<ChannelOption> options, long? expectedSize)
+    private static AssetViewModel BuildAssetVm(
+        string? name, string meta, IEnumerable<ChannelOption> options,
+        long? expectedSize, string? expectedSha256 = null)
     {
         var safeName = string.IsNullOrWhiteSpace(name) ? "download.bin" : name!.Trim();
         var list = options.ToList();
@@ -655,7 +676,7 @@ public partial class MainWindow
         foreach (var o in list)
         {
             if (o.Command != null) continue;
-            vm.Channels.Add(MakeChannel(o, safeName, expectedSize));
+            vm.Channels.Add(MakeChannel(o, safeName, expectedSize, expectedSha256));
         }
         return vm;
     }
@@ -664,19 +685,53 @@ public partial class MainWindow
 
     private static string FormatMs(long ms) => ms < 1000 ? $"{ms} ms" : $"{ms / 1000.0:0.00} s";
 
-    private async Task TestChannelsAsync(IReadOnlyList<ChannelViewModel> channels, bool isSingle, CancellationToken ct)
+    private static List<ChannelViewModel> RankedAvailable(IEnumerable<ChannelViewModel> channels) =>
+        channels.Where(c => !c.IsCommand && c.Status == ChannelStatus.Available)
+            .OrderByDescending(c => c.ThroughputBps)
+            .ThenBy(c => c.ElapsedMs)
+            .ToList();
+
+    private static string FastestSummary(ChannelViewModel fastest)
     {
-        var testable = channels.Where(c => !c.IsCommand).ToList();
-        if (testable.Count == 0) return;
+        var speed = fastest.ThroughputBps > 0 ? Formats.Speed(fastest.ThroughputBps) : "吞吐未知";
+        return $"最快 {fastest.Name} · {speed} · 首字节 {FormatMs(fastest.ElapsedMs)}";
+    }
+
+    private void UpdateSingleSummary(IEnumerable<ChannelViewModel> channels)
+    {
+        var all = channels.Where(c => !c.IsCommand).ToList();
+        if (all.Any(c => c.Status == ChannelStatus.Checking))
+        {
+            SingleSectionSub.Text = "吞吐测速中…";
+            return;
+        }
+        var best = RankedAvailable(all).FirstOrDefault();
+        SingleSectionSub.Text = best == null ? "测速失败" : FastestSummary(best);
+    }
+
+    private async Task TestChannelsAsync(
+        IReadOnlyList<ChannelViewModel> channels, bool isSingle, CancellationToken ct,
+        bool onlyUnknown = false)
+    {
+        var all = channels.Where(c => !c.IsCommand).ToList();
+        var testable = onlyUnknown
+            ? all.Where(c => c.Status == ChannelStatus.Unknown).ToList()
+            : all;
+        if (testable.Count == 0)
+        {
+            RecomputeFastest(all);
+            if (isSingle) UpdateSingleSummary(all);
+            return;
+        }
 
         foreach (var c in testable)
         {
             c.IsFastest = false;
             c.BeginChecking();
         }
-        if (isSingle) SingleSectionSub.Text = "测速中…";
+        if (isSingle) SingleSectionSub.Text = "吞吐测速中…";
 
-        using var gate = new SemaphoreSlim(8);
+        using var gate = new SemaphoreSlim(4);
         var tasks = testable.Select(async c =>
         {
             await gate.WaitAsync(ct).ConfigureAwait(true);
@@ -685,7 +740,7 @@ public partial class MainWindow
                 if (ct.IsCancellationRequested) return;
                 var r = await _health.CheckAsync(c.Url, ct).ConfigureAwait(true);
                 if (ct.IsCancellationRequested) return;
-                c.SetResult(r.Ok, r.ElapsedMs, r.Error);
+                c.SetResult(r);
             }
             catch (OperationCanceledException)
             {
@@ -712,16 +767,8 @@ public partial class MainWindow
 
         if (ct.IsCancellationRequested) return;
 
-        var ok = testable.Where(c => c.Status == ChannelStatus.Available).OrderBy(c => c.ElapsedMs).ToList();
-        foreach (var c in testable) c.IsFastest = false;
-        if (ok.Count > 0) ok[0].IsFastest = true;
-
-        if (isSingle)
-        {
-            SingleSectionSub.Text = ok.Count > 0
-                ? $"最快 {ok[0].Name} · {FormatMs(ok[0].ElapsedMs)}"
-                : "测速失败";
-        }
+        RecomputeFastest(all);
+        if (isSingle) UpdateSingleSummary(all);
     }
 
     private IList<ChannelViewModel>? FindChannelGroup(ChannelViewModel ch)
@@ -734,13 +781,14 @@ public partial class MainWindow
         return null;
     }
 
-    private static void RecomputeFastest(IList<ChannelViewModel>? group)
+    private static ChannelViewModel? RecomputeFastest(IEnumerable<ChannelViewModel>? group)
     {
-        if (group == null) return;
-        foreach (var c in group) c.IsFastest = false;
-        var best = group.Where(c => !c.IsCommand && c.Status == ChannelStatus.Available)
-            .OrderBy(c => c.ElapsedMs).FirstOrDefault();
+        if (group == null) return null;
+        var list = group.ToList();
+        foreach (var c in list) c.IsFastest = false;
+        var best = RankedAvailable(list).FirstOrDefault();
         if (best != null) best.IsFastest = true;
+        return best;
     }
 
     private async void OnCheckChannelClick(object sender, RoutedEventArgs e)
@@ -752,32 +800,26 @@ public partial class MainWindow
         ch.IsFastest = false;
         ch.BeginChecking();
 
-        HealthResult r;
+        ProbeResult r;
         try
         {
             r = await _health.CheckAsync(ch.Url);
         }
         catch (Exception ex)
         {
-            r = new HealthResult(false, 0, 0, ex.Message);
+            r = new ProbeResult(false, 0, 0, 0, 0, false, null, null, null,
+                ex.Message, ProbeFailureKind.Network);
         }
 
-        ch.SetResult(r.Ok, r.ElapsedMs, r.Error);
+        ch.SetResult(r);
         RecomputeFastest(group);
 
         if (group != null && ReferenceEquals(group, _singleChannels))
-        {
-            var testable = _singleChannels.Where(c => !c.IsCommand).ToList();
-            if (testable.Count > 0 && testable.All(c => c.Status != ChannelStatus.Checking))
-            {
-                var ok = testable.Where(c => c.Status == ChannelStatus.Available).OrderBy(c => c.ElapsedMs).ToList();
-                SingleSectionSub.Text = ok.Count > 0
-                    ? $"最快 {ok[0].Name} · {FormatMs(ok[0].ElapsedMs)}"
-                    : "测速失败";
-            }
-        }
+            UpdateSingleSummary(_singleChannels);
 
-        ShowToast(r.Ok ? $"{ch.Name} · {FormatMs(r.ElapsedMs)}" : $"{ch.Name} 不可用",
+        ShowToast(r.Ok
+                ? $"{ch.Name} · {Formats.Speed(r.BytesPerSecond)} · 首字节 {FormatMs(r.TtfbMs)}"
+                : $"{ch.Name} 不可用",
             r.Ok ? ToastKind.Success : ToastKind.Error);
     }
 
@@ -812,7 +854,14 @@ public partial class MainWindow
 
     private void OnToggleAssetClick(object sender, RoutedEventArgs e)
     {
-        if (GetTag<AssetViewModel>(sender) is { } vm) vm.IsExpanded = !vm.IsExpanded;
+        if (GetTag<AssetViewModel>(sender) is not { } vm) return;
+        vm.IsExpanded = !vm.IsExpanded;
+        if (vm.IsExpanded)
+        {
+            // 多附件页面只在用户展开某张卡片时对该附件的通道做真实吞吐检测，避免一次请求几十个文件。
+            var token = _healthCts?.Token ?? CancellationToken.None;
+            _ = TestChannelsAsync(vm.Channels, false, token, onlyUnknown: true);
+        }
     }
 
     private void OnCopyAllSingleClick(object sender, RoutedEventArgs e)
@@ -839,28 +888,30 @@ public partial class MainWindow
         if (ch.IsCommand || string.IsNullOrEmpty(ch.FileName)) return;
 
         var group = FindChannelGroup(ch) ?? new[] { ch };
-        var candidates = new List<DownloadCandidate> { new(ch.Name, ch.Url) };
+        var candidates = new List<DownloadCandidate> { ToCandidate(ch) };
 
         if (_settings.AutoFallback)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ch.Url };
-            // 其他镜像通道（按界面顺序）
-            foreach (var c in group)
+            // 其他镜像按本次实测吞吐排序；未测的排在测过的之后；失败通道不再盲目重试。
+            foreach (var c in group
+                         .Where(c => !c.IsCommand && !c.IsDirect && c.Status != ChannelStatus.Failed)
+                         .OrderByDescending(c => c.ThroughputBps)
+                         .ThenBy(c => c.ElapsedMs))
             {
-                if (c.IsCommand || c.IsDirect) continue;
-                if (seen.Add(c.Url)) candidates.Add(new DownloadCandidate(c.Name, c.Url));
+                if (seen.Add(c.Url)) candidates.Add(ToCandidate(c));
             }
             // 直连始终放在最后
             foreach (var c in group)
             {
-                if (c.IsCommand || !c.IsDirect) continue;
-                if (seen.Add(c.Url)) candidates.Add(new DownloadCandidate(c.Name, c.Url));
+                if (c.IsCommand || !c.IsDirect || c.Status == ChannelStatus.Failed) continue;
+                if (seen.Add(c.Url)) candidates.Add(ToCandidate(c));
             }
         }
 
         try
         {
-            var task = _downloads.Enqueue(ch.FileName, candidates, ch.ExpectedSize);
+            var task = _downloads.Enqueue(ch.FileName, candidates, ch.ExpectedSize, ch.ExpectedSha256);
             OpenDrawer(DownloadsDrawer);
             ShowToast("开始下载", ToastKind.Success);
         }
@@ -869,4 +920,7 @@ public partial class MainWindow
             ShowToast("无法开始下载：" + ex.Message, ToastKind.Error);
         }
     }
+
+    private static DownloadCandidate ToCandidate(ChannelViewModel c) =>
+        new(c.Name, c.Url, c.ThroughputBps, c.SupportsRange, c.TotalBytes, c.ETag);
 }

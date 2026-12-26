@@ -37,7 +37,7 @@ public static class SmoothScroll
         state.Animating = false;
 
         double from = sv.VerticalOffset;
-        if (Math.Abs(from - target) < 0.5)
+        if (!SystemParameters.ClientAreaAnimation || Math.Abs(from - target) < 0.5)
         {
             sv.SetValue(AnimatedOffsetProperty, target);
             return;
@@ -79,9 +79,16 @@ public static class SmoothScroll
         }
 
         e.Handled = true;
-        state.Target = Math.Clamp(state.Target - e.Delta * 0.78, 0, sv.ScrollableHeight);
+        state.Target = Math.Clamp(state.Target - e.Delta * 0.82, 0, sv.ScrollableHeight);
 
-        var animation = new DoubleAnimation(state.Target, new Duration(TimeSpan.FromMilliseconds(230)))
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            state.Animating = false;
+            sv.SetValue(AnimatedOffsetProperty, state.Target);
+            return;
+        }
+
+        var animation = new DoubleAnimation(state.Target, new Duration(TimeSpan.FromMilliseconds(260)))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.Stop

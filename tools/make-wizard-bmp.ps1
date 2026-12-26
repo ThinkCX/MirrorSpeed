@@ -93,14 +93,14 @@ $barPath.Dispose(); $blue.Dispose()
 # feature hints
 $dim = New-Object System.Drawing.SolidBrush((C 255 0x7B 0x82 0x8D))
 $fSmall = New-Object System.Drawing.Font("Microsoft YaHei UI", [single]8, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString("多镜像测速", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 196)), $center)
-$g.DrawString("断点续传", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 213)), $center)
-$g.DrawString("在线更新", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 230)), $center)
+$g.DrawString("真实吞吐测速", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 196)), $center)
+$g.DrawString("8 段并发下载", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 213)), $center)
+$g.DrawString("SHA-256 校验", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 230)), $center)
 $fSmall.Dispose()
 
 # version
 $fVer = New-Object System.Drawing.Font("Segoe UI", [single]7.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString("v1.0.1", $fVer, $dim, (New-Object System.Drawing.PointF(($W / 2), 284)), $center)
+$g.DrawString("v1.2.1", $fVer, $dim, (New-Object System.Drawing.PointF(($W / 2), 284)), $center)
 $fVer.Dispose()
 
 $center.Dispose(); $ink.Dispose(); $muted.Dispose(); $dim.Dispose()

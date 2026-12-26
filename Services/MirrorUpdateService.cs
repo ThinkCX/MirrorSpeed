@@ -12,17 +12,19 @@ public sealed class MirrorUpdateResult
     public int Added { get; init; }
     public int Updated { get; init; }
     public int Skipped { get; init; }
+    public int Version { get; init; }
 }
 
 /// <summary>
-/// 在线更新镜像列表。支持两种格式：
-/// 1) MirrorSpeed 自有格式：{ "mirrors": [ { "name", "prefix", "release", "raw", "archive", "clone", "gist", "api", "note" } ] }
-/// 2) 社区汇总格式：{ "github_mirrors": { "urls": [ "https://xxx" ] } } 或纯字符串数组（新镜像会先探测可用性）。
+/// 在线更新镜像列表。支持：
+/// 1) MirrorSpeed 自有格式：{ "version": 2, "mirrors": [ { "name", "prefix", "release", ... } ] }
+/// 2) 社区汇总格式：github_mirrors.urls / prefixes / urls / 纯字符串数组。
+/// 所有新镜像都必须先做真实目标探测；清单版本低于当前版本时拒绝回滚。
 /// </summary>
 public sealed class MirrorUpdateService
 {
     private readonly HttpClient _http;
-    private readonly HealthCheckService _health;
+    private readonly ChannelProbeService _probe;
 
     private sealed class RemoteMirror
     {
@@ -33,9 +35,15 @@ public sealed class MirrorUpdateService
         public bool Release = true, Raw = true, Archive = true, Clone = true, Gist = true, Api;
     }
 
-    public MirrorUpdateService(HealthCheckService health)
+    private sealed class RemoteManifest
     {
-        _health = health;
+        public int Version;
+        public List<RemoteMirror> Mirrors = new();
+    }
+
+    public MirrorUpdateService(ChannelProbeService probe)
+    {
+        _probe = probe;
         var handler = new SocketsHttpHandler
         {
             AllowAutoRedirect = true,
@@ -44,7 +52,7 @@ public sealed class MirrorUpdateService
             AutomaticDecompression = System.Net.DecompressionMethods.All
         };
         _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-        _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "MirrorSpeed/1.0");
+        _http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "MirrorSpeed/1.2");
     }
 
     public async Task<MirrorUpdateResult> UpdateAsync(AppSettings settings, string? url, CancellationToken ct = default)
@@ -52,7 +60,8 @@ public sealed class MirrorUpdateService
         var target = (url ?? "").Trim();
         if (target.Length == 0)
             return new MirrorUpdateResult { Success = false, Message = "请填写列表地址" };
-        if (!Uri.TryCreate(target, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps))
+        if (!Uri.TryCreate(target, UriKind.Absolute, out var u) ||
+            (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps))
             return new MirrorUpdateResult { Success = false, Message = "地址无效" };
 
         var urls = new List<string> { target };
@@ -66,7 +75,7 @@ public sealed class MirrorUpdateService
         string text;
         try
         {
-            text = await FetchAsync(urls, settings, ct).ConfigureAwait(false);
+            text = await FetchAsync(urls, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -77,7 +86,7 @@ public sealed class MirrorUpdateService
             return new MirrorUpdateResult { Success = false, Message = ex.Message };
         }
 
-        List<RemoteMirror> remote;
+        RemoteManifest remote;
         try
         {
             remote = Parse(text);
@@ -87,8 +96,18 @@ public sealed class MirrorUpdateService
             return new MirrorUpdateResult { Success = false, Message = "格式无法识别：" + ex.Message };
         }
 
+        if (remote.Version > 0 && remote.Version < settings.ManifestVersion)
+        {
+            return new MirrorUpdateResult
+            {
+                Success = false,
+                Version = remote.Version,
+                Message = $"清单版本过旧（远端 v{remote.Version}，当前 v{settings.ManifestVersion}），已拒绝回滚"
+            };
+        }
+
         int added = 0, updated = 0, skipped = 0;
-        foreach (var r in remote)
+        foreach (var r in remote.Mirrors)
         {
             ct.ThrowIfCancellationRequested();
             var host = new Uri(r.Prefix).Host.ToLowerInvariant();
@@ -99,6 +118,22 @@ public sealed class MirrorUpdateService
             if (existing != null)
             {
                 if (existing.Custom || !r.ExplicitCapabilities) continue;
+
+                bool capsChanged = existing.Release != r.Release || existing.Raw != r.Raw ||
+                                   existing.Archive != r.Archive || existing.Clone != r.Clone ||
+                                   existing.Gist != r.Gist || existing.Api != r.Api;
+
+                if (capsChanged)
+                {
+                    // 不直接相信远端声称的能力；新增/变更的能力必须逐项拿真实 GitHub 目标验证。
+                    var capProbe = await VerifyCapabilitiesAsync(r, host, ct).ConfigureAwait(false);
+                    if (!capProbe.AllRequestedVerified)
+                    {
+                        skipped++;
+                        continue;
+                    }
+                }
+
                 existing.Release = r.Release;
                 existing.Raw = r.Raw;
                 existing.Archive = r.Archive;
@@ -111,43 +146,24 @@ public sealed class MirrorUpdateService
                 continue;
             }
 
-            var candidate = new MirrorConfig
+            var verified = await VerifyCapabilitiesAsync(r, host, ct).ConfigureAwait(false);
+            if (!verified.AnyVerified)
             {
-                Id = host.Replace('.', '-'),
-                Name = string.IsNullOrWhiteSpace(r.Name) ? host : r.Name!,
-                Prefix = r.Prefix,
-                Enabled = true,
-                Release = r.Release,
-                Raw = r.Raw,
-                Archive = r.Archive,
-                Clone = r.Clone,
-                Gist = r.Gist,
-                Api = r.Api,
-                Note = r.Note
-            };
-
-            if (!r.ExplicitCapabilities)
-            {
-                // 只有域名、没有能力声明的社区列表：先验证是否真的能代理 raw 文件
-                var probe = await _health.CheckAsync(
-                    candidate.NormalizedPrefix + "https://raw.githubusercontent.com/octocat/Hello-World/master/README",
-                    ct).ConfigureAwait(false);
-                if (!probe.Ok)
-                {
-                    skipped++;
-                    continue;
-                }
-                candidate.Note ??= "来自在线更新（已验证 raw 可用）";
-            }
-            else
-            {
-                candidate.Note ??= "来自在线更新";
+                skipped++;
+                continue;
             }
 
+            var candidate = verified.Config;
+            candidate.Note ??= "来自在线更新（已实测）";
+            if (!verified.AllRequestedVerified)
+                candidate.Note += " · 部分能力未通过验证已停用";
+            candidate.Enabled = true;
             settings.Mirrors.Add(candidate);
             added++;
         }
 
+        if (remote.Version > settings.ManifestVersion)
+            settings.ManifestVersion = remote.Version;
         settings.UpdateUrl = target;
         settings.LastUpdateLocal = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
         SettingsService.Normalize(settings);
@@ -155,29 +171,114 @@ public sealed class MirrorUpdateService
         string msg;
         if (added == 0 && updated == 0)
             msg = skipped > 0
-                ? $"未新增（{skipped} 个不可用）"
+                ? $"未新增（{skipped} 个不可用或无法验证）"
                 : "已是最新";
         else
             msg = $"新增 {added} · 更新 {updated}" + (skipped > 0 ? $" · 跳过 {skipped}" : "");
+        if (remote.Version > 0) msg += $" · 清单 v{remote.Version}";
 
-        return new MirrorUpdateResult { Success = true, Message = msg, Added = added, Updated = updated, Skipped = skipped };
+        return new MirrorUpdateResult
+        {
+            Success = true,
+            Message = msg,
+            Added = added,
+            Updated = updated,
+            Skipped = skipped,
+            Version = remote.Version
+        };
     }
 
-    private async Task<string> FetchAsync(IReadOnlyList<string> urls, AppSettings settings, CancellationToken ct)
+    private static MirrorConfig ToConfig(RemoteMirror r, string host) => new()
     {
-        var candidates = new List<string>();
-        foreach (var u in urls)
+        Id = host.Replace('.', '-'),
+        Name = string.IsNullOrWhiteSpace(r.Name) ? host : r.Name!,
+        Prefix = r.Prefix,
+        Enabled = true,
+        Release = r.Release,
+        Raw = r.Raw,
+        Archive = r.Archive,
+        Clone = r.Clone,
+        Gist = r.Gist,
+        Api = r.Api,
+        Note = r.Note
+    };
+
+    private sealed record CapabilityVerification(MirrorConfig Config, bool AnyVerified, bool AllRequestedVerified);
+
+    private async Task<CapabilityVerification> VerifyCapabilitiesAsync(
+        RemoteMirror remote, string host, CancellationToken ct)
+    {
+        var candidate = ToConfig(remote, host);
+        if (!remote.ExplicitCapabilities)
         {
-            candidates.Add(u);
-            if (IsGitHubHost(u))
-            {
-                foreach (var m in settings.Mirrors.Where(m => m.Enabled))
-                {
-                    var proxied = m.NormalizedPrefix + u;
-                    if (!candidates.Contains(proxied, StringComparer.OrdinalIgnoreCase)) candidates.Add(proxied);
-                }
-            }
+            // 社区纯 URL 列表只说明“它是 gh-proxy 家族前缀”，不应被当作全能镜像。
+            candidate.Release = candidate.Archive = candidate.Clone = candidate.Gist = candidate.Api = false;
+            candidate.Raw = true;
         }
+
+        bool requestedAny = candidate.Release || candidate.Raw || candidate.Archive ||
+                            candidate.Clone || candidate.Gist || candidate.Api;
+        bool requestedOk = true;
+        var prefix = candidate.NormalizedPrefix;
+
+        if (candidate.Raw)
+        {
+            candidate.Raw = await ProbeTargetAsync(
+                prefix + "https://raw.githubusercontent.com/octocat/Hello-World/master/README", ct).ConfigureAwait(false);
+            requestedOk &= candidate.Raw;
+        }
+        if (candidate.Release)
+        {
+            candidate.Release = await ProbeTargetAsync(
+                prefix + "https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-pc-windows-msvc.zip", ct).ConfigureAwait(false);
+            requestedOk &= candidate.Release;
+        }
+        if (candidate.Archive)
+        {
+            candidate.Archive = await ProbeTargetAsync(
+                prefix + "https://github.com/octocat/Hello-World/archive/refs/heads/master.zip", ct).ConfigureAwait(false);
+            requestedOk &= candidate.Archive;
+        }
+        if (candidate.Api)
+        {
+            candidate.Api = await ProbeTargetAsync(prefix + "https://api.github.com/rate_limit", ct).ConfigureAwait(false);
+            requestedOk &= candidate.Api;
+        }
+        if (candidate.Gist)
+        {
+            candidate.Gist = await ProbeTargetAsync(
+                prefix + "https://gist.githubusercontent.com/octocat/6cad326836d38bd3a7ae/raw/db9c55113504e46fa076e7df3a04ce592e2e86d8/hello_world.rb", ct).ConfigureAwait(false);
+            requestedOk &= candidate.Gist;
+        }
+        if (candidate.Clone)
+        {
+            candidate.Clone = await ProbeTargetAsync(
+                prefix + "https://github.com/octocat/Hello-World.git/info/refs?service=git-upload-pack", ct).ConfigureAwait(false);
+            requestedOk &= candidate.Clone;
+        }
+
+        bool anyVerified = candidate.Release || candidate.Raw || candidate.Archive ||
+                           candidate.Clone || candidate.Gist || candidate.Api;
+        return new CapabilityVerification(
+            candidate,
+            anyVerified,
+            requestedAny && requestedOk && anyVerified);
+    }
+
+    private async Task<bool> ProbeTargetAsync(string url, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var probe = await _probe.CheckAsync(url, ct).ConfigureAwait(false);
+        return probe.Ok;
+    }
+
+    private async Task<string> FetchAsync(IReadOnlyList<string> urls, CancellationToken ct)
+    {
+        // 清单本身不再经第三方镜像中转：否则代理可在直连失败时注入伪造清单，
+        // 绕过“来自本仓库”的信任边界。默认备用地址（jsDelivr）是显式配置的第二来源。
+        var candidates = urls.Where(u => !string.IsNullOrWhiteSpace(u))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         var errors = new List<string>();
         for (int i = 0; i < candidates.Count; i++)
@@ -219,42 +320,43 @@ public sealed class MirrorUpdateService
         throw new InvalidOperationException("获取失败：" + string.Join("；", errors.Distinct().Take(2)));
     }
 
-    private static bool IsGitHubHost(string url)
-    {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
-        var h = uri.Host.ToLowerInvariant();
-        return h == "github.com" || h.EndsWith(".github.com") || h == "githubusercontent.com" || h.EndsWith(".githubusercontent.com");
-    }
-
-    private static List<RemoteMirror> Parse(string json)
+    private static RemoteManifest Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
-        var list = new List<RemoteMirror>();
+        var manifest = new RemoteManifest();
 
         if (root.ValueKind == JsonValueKind.Array)
         {
-            ParseArray(root, list);
+            ParseArray(root, manifest.Mirrors);
         }
         else if (root.ValueKind == JsonValueKind.Object)
         {
+            if (TryProp(root, "version", out var versionEl) &&
+                versionEl.ValueKind == JsonValueKind.Number &&
+                versionEl.TryGetInt32(out int version) && version > 0)
+            {
+                manifest.Version = version;
+            }
+
             if (TryProp(root, "mirrors", out var mirrorsEl) && mirrorsEl.ValueKind == JsonValueKind.Array)
             {
-                ParseArray(mirrorsEl, list);
+                ParseArray(mirrorsEl, manifest.Mirrors);
             }
             else if (TryProp(root, "github_mirrors", out var gm))
             {
-                if (gm.ValueKind == JsonValueKind.Array) ParseArray(gm, list);
+                if (gm.ValueKind == JsonValueKind.Array) ParseArray(gm, manifest.Mirrors);
                 else if (gm.ValueKind == JsonValueKind.Object && TryProp(gm, "urls", out var urls) && urls.ValueKind == JsonValueKind.Array)
-                    ParseArray(urls, list);
+                    ParseArray(urls, manifest.Mirrors);
+                else throw new FormatException("github_mirrors 需要 urls 数组");
             }
             else if (TryProp(root, "prefixes", out var pf) && pf.ValueKind == JsonValueKind.Array)
             {
-                ParseArray(pf, list);
+                ParseArray(pf, manifest.Mirrors);
             }
             else if (TryProp(root, "urls", out var us) && us.ValueKind == JsonValueKind.Array)
             {
-                ParseArray(us, list);
+                ParseArray(us, manifest.Mirrors);
             }
             else
             {
@@ -266,8 +368,8 @@ public sealed class MirrorUpdateService
             throw new FormatException("JSON 根节点必须是对象或数组");
         }
 
-        if (list.Count == 0) throw new FormatException("列表中没有可用的镜像地址");
-        return list;
+        if (manifest.Mirrors.Count == 0) throw new FormatException("列表中没有可用的镜像地址");
+        return manifest;
     }
 
     private static void ParseArray(JsonElement array, List<RemoteMirror> list)
@@ -309,7 +411,7 @@ public sealed class MirrorUpdateService
         if (TryBool(el, "clone", out b)) { r.Clone = b; r.ExplicitCapabilities = true; }
         if (TryBool(el, "gist", out b)) { r.Gist = b; r.ExplicitCapabilities = true; }
         if (TryBool(el, "api", out b)) { r.Api = b; r.ExplicitCapabilities = true; }
-        // 如果只声明了一部分能力，未声明的按 false 处理更安全
+        // 如果只声明了一部分能力，未声明的按 false 处理，避免误以为全能。
         if (r.ExplicitCapabilities)
         {
             if (!TryBool(el, "release", out _)) r.Release = false;
