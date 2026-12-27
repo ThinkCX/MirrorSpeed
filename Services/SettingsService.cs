@@ -75,6 +75,7 @@ public sealed class SettingsService
             UpdateUrl = DefaultMirrors.DefaultUpdateUrl,
             DownloadDir = dir,
             AutoFallback = true,
+            AutoCopyVisitedRepoLink = true,
             ManifestVersion = DefaultMirrors.ManifestVersion,
             Mirrors = DefaultMirrors.Create()
         };

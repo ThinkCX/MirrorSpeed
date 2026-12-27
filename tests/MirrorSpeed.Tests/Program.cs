@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -29,6 +30,7 @@ internal static class Program
         TestChannelBuilder();
         TestSettingsAndMigration();
         TestDigestFormatting();
+        TestGitHubAccess();
         await TestProbeAsync();
         await TestMirrorUpdatesAsync();
         await TestSingleStreamAndIntegrityAsync();
@@ -171,6 +173,161 @@ internal static class Program
         Check(Formats.NormalizeSha256("abc") == null, "拒绝短摘要");
         var asset = new ReleaseAsset { Digest = "sha256:" + hex };
         Check(asset.Sha256 == hex, "ReleaseAsset.digest 映射正确");
+    }
+
+    private static void TestGitHubAccess()
+    {
+        Section("GitHub 访问加速（标题识别 / DoH / hosts 区块）");
+
+        Check(GitHubProjectTitleParser.TryParse("GitHub - ThinkCX/MirrorSpeed: GitHub 链接加速下载助手") is { Owner: "ThinkCX", Repo: "MirrorSpeed" }, "仓库标题（GitHub - 前缀）");
+        Check(GitHubProjectTitleParser.TryParse("ThinkCX/MirrorSpeed: GitHub 链接加速下载助手 · GitHub - Personal - Microsoft Edge") is { Owner: "ThinkCX", Repo: "MirrorSpeed" }, "仓库标题（Edge 后缀）");
+        Check(GitHubProjectTitleParser.TryParse("Issues · ThinkCX/MirrorSpeed · GitHub") is { Owner: "ThinkCX", Repo: "MirrorSpeed" }, "Issues 页面标题");
+        Check(GitHubProjectTitleParser.TryParse("Pull requests · owner/repo · GitHub - Google Chrome") is { Owner: "owner", Repo: "repo" }, "Pull requests 页面标题");
+        Check(GitHubProjectTitleParser.TryParse("Some issue title · owner/repo") is { Owner: "owner", Repo: "repo" }, "Issue 详情页标题");
+        Check(GitHubProjectTitleParser.TryParse("owner/repo · GitHub - Mozilla Firefox") is { Owner: "owner", Repo: "repo" }, "仓库标题（Firefox 后缀）");
+        Check(GitHubProjectTitleParser.TryParse("Fix foo/bar bug · owner/repo · GitHub") is { Owner: "owner", Repo: "repo" }, "优先识别末尾仓库而不是 issue 标题中的斜杠");
+        Check(GitHubProjectTitleParser.TryParse("GitHub · Build and ship software on a single, collaborative platform") == null, "非仓库页面不识别");
+        Check(GitHubProjectTitleParser.TryParse("ThinkCX (ThinkCX) · GitHub") == null, "用户主页不识别");
+        Check(GitHubProjectTitleParser.TryParse("Example Domain - Google Chrome") == null, "普通网页不识别");
+        Check(GitHubProjectTitleParser.BuildRepositoryUrl("owner", "repo") == "https://github.com/owner/repo", "生成仓库链接");
+        Check(GitHubProjectTitleParser.TryParse("GitHub - ThinkCX/MirrorSpeed: preview - 夸克") is { Owner: "ThinkCX", Repo: "MirrorSpeed" }, "仓库标题（夸克后缀）");
+        Check(GitHubProjectTitleParser.TryParse("Issues · ThinkCX/MirrorSpeed - 夸克") is { Owner: "ThinkCX", Repo: "MirrorSpeed" }, "Issues 标题（夸克后缀）");
+        Check(GitHubProjectTitleParser.TryParse("ThinkCX/MirrorSpeed: MirrorSpeed — GitHub 链接加速下载助手（WPF / .NET 9 · 样本吞吐探测 · SHA-256 校验 · MIT） - 夸克") is { Owner: "ThinkCX", Repo: "MirrorSpeed" }, "实际夸克 GitHub 页面标题");
+
+        var project = GitHubProjectUrlParser.TryParseProject("https://github.com/ThinkCX/MirrorSpeed");
+        Check(project is { Owner: "ThinkCX", Repo: "MirrorSpeed", Kind: TargetKind.Repo } &&
+              project.OriginalUrl == "https://github.com/ThinkCX/MirrorSpeed", "从浏览器地址栏 URL 识别仓库");
+        project = GitHubProjectUrlParser.TryParseProject("https://github.com/owner/repo/issues/12");
+        Check(project is { Owner: "owner", Repo: "repo", Kind: TargetKind.WebPage } &&
+              project.OriginalUrl == "https://github.com/owner/repo/issues/12", "从 URL 识别工程并保留具体页面链接");
+        project = GitHubProjectUrlParser.TryParseProject("github.com/owner/repo");
+        Check(project is { Owner: "owner", Repo: "repo" }, "接受不带协议的 github.com URL");
+        project = GitHubProjectUrlParser.TryParseProject("看看这个 https://github.com/owner/repo/releases/download/v1.0/app.zip 下载");
+        Check(project is { Owner: "owner", Repo: "repo", Kind: TargetKind.ReleaseAsset }, "从包含文字的剪贴板内容识别 GitHub 链接");
+        project = GitHubProjectUrlParser.TryParseProject("https://example.com https://github.com/owner/repo");
+        Check(project is { Owner: "owner", Repo: "repo" }, "跳过前面无关链接并找到 GitHub 链接");
+        project = GitHubProjectUrlParser.TryParseProject("https://raw.githubusercontent.com/owner/repo/main/a.txt");
+        Check(project is { Owner: "owner", Repo: "repo", Kind: TargetKind.Raw }, "从 raw URL 识别工程");
+        Check(GitHubProjectUrlParser.TryParseProject("https://github.com/settings/profile") == null, "过滤 GitHub 设置页");
+        Check(GitHubProjectUrlParser.TryParseProject("https://github.com/notifications") == null, "过滤 GitHub 通知页");
+        Check(GitHubProjectUrlParser.TryParseProject("https://gist.github.com/octocat/6cad326836d38bd3a7ae") == null, "Gist 不作为当前工程");
+        Check(GitHubProjectUrlParser.TryParseProject("https://example.com/foo/bar") == null, "非 GitHub 链接不识别");
+
+        var doh = GitHubAddressResolver.ParseDohJson("{\"Status\":0,\"Answer\":[{\"name\":\"github.com\",\"type\":1,\"data\":\"20.205.243.166\"},{\"name\":\"github.com\",\"type\":5,\"data\":\"alias\"},{\"name\":\"github.com\",\"type\":1,\"data\":\"127.0.0.1\"}]}");
+        Check(doh.Count == 1 && doh[0] == "20.205.243.166", "DoH 解析 A 记录并过滤回环地址");
+        Check(GitHubAddressResolver.ParseDohJson("{\"Status\":2,\"Answer\":[]}").Count == 0, "DoH 非零状态返回空");
+        Check(GitHubAddressResolver.IsPublicIPv4(IPAddress.Parse("20.205.243.166")), "接受公网 IPv4");
+        Check(!GitHubAddressResolver.IsPublicIPv4(IPAddress.Parse("127.0.0.1")), "过滤回环 IPv4");
+        Check(!GitHubAddressResolver.IsPublicIPv4(IPAddress.Parse("10.0.0.1")), "过滤内网 IPv4");
+        Check(!GitHubAddressResolver.IsPublicIPv4(IPAddress.Parse("192.168.1.2")), "过滤 C 类内网 IPv4");
+
+        var m1 = new GitHubAccessMapping { Domain = "github.com", Ip = "20.205.243.166", LatencyMs = 123 };
+        var m2 = new GitHubAccessMapping { Domain = "raw.githubusercontent.com", Ip = "185.199.108.133", LatencyMs = 88 };
+        var appliedAt = new DateTimeOffset(2026, 12, 27, 22, 0, 0, TimeSpan.FromHours(8));
+        var block = HostsBlockService.BuildBlock(new[] { m1, m2 }, appliedAt);
+        Check(block.Contains(HostsBlockService.StartMarker) && block.Contains(HostsBlockService.EndMarker), "区块包含起止标记");
+        Check(HostsBlockService.IsValidManagedBlock(block, out var parsedBlock) && parsedBlock.Count == 2, "区块格式有效");
+        Check(HostsBlockService.BuildBlock(new[] { m1 }, appliedAt).Contains("github.com"), "区块包含域名映射");
+
+        var original = "# sample hosts\r\n127.0.0.1 localhost\r\n";
+        var applied = HostsBlockService.Apply(original, block);
+        Check(applied.StartsWith(HostsBlockService.StartMarker, StringComparison.Ordinal), "区块放在 hosts 顶部");
+        Check(applied.Contains("127.0.0.1 localhost", StringComparison.Ordinal), "原有 hosts 内容保留");
+        Check(HostsBlockService.ContainsBlock(applied), "能检测到区块");
+        Check(HostsBlockService.TryParseMappings(applied, out var parsed, out var updatedAt), "能读回映射");
+        Check(parsed.Count == 2 && parsed.Any(x => x.Domain == "github.com" && x.Ip == "20.205.243.166"), "映射内容正确");
+        Check(updatedAt == appliedAt, "更新时间读回");
+        var again = HostsBlockService.Apply(applied, block);
+        Check(again.Split(new[] { HostsBlockService.StartMarker }, StringSplitOptions.None).Length - 1 == 1, "重复应用不会叠加区块");
+        var removed = HostsBlockService.Remove(applied);
+        Check(removed == original, "移除后恢复原 hosts 内容");
+        Check(!HostsBlockService.ContainsBlock(removed), "移除后无区块标记");
+        Check(HostsBlockService.Remove(original) == original, "无区块时移除保持原样");
+
+        var withBom = "\uFEFF" + original;
+        var appliedBom = HostsBlockService.Apply(withBom, block);
+        Check(appliedBom.StartsWith("\uFEFF", StringComparison.Ordinal), "保留 BOM");
+        Check(HostsBlockService.Remove(appliedBom) == withBom, "BOM hosts 可完整恢复");
+
+        var conflictHosts = "127.0.0.1 localhost\r\n20.205.243.166 github.com # other\r\n";
+        Check(HostsBlockService.FindOtherEntries(conflictHosts, GitHubAccessDomains.All).SequenceEqual(new[] { "github.com" }), "检测到其他 GitHub hosts 条目");
+        Check(!HostsBlockService.FindOtherEntries(applied, GitHubAccessDomains.All).Any(), "不把托管区块算作冲突");
+        Check(!HostsBlockService.IsValidManagedBlock(block.Replace("github.com", "example.com"), out _), "拒绝非 GitHub 域名");
+        Check(!HostsBlockService.IsValidManagedBlock(block.Replace("20.205.243.166", "127.0.0.1"), out _), "拒绝回环地址");
+        Check(!HostsBlockService.IsValidManagedBlock(block + "\r\nextra", out _), "拒绝区块外多余内容");
+        try
+        {
+            HostsBlockService.Apply(original, block.Replace(HostsBlockService.EndMarker, ""));
+            Check(false, "拒绝不完整区块");
+        }
+        catch (ArgumentException)
+        {
+            Check(true, "拒绝不完整区块");
+        }
+
+        var tempDir = NewTempDir();
+        try
+        {
+            var hostsPath = Path.Combine(tempDir, "hosts");
+            File.WriteAllText(hostsPath, original, Encoding.Latin1);
+            var text = HostsFileService.ReadText(hostsPath);
+            Check(text == original, "hosts 文件按字节保持读取");
+            HostsFileService.WriteText(hostsPath, HostsBlockService.Apply(text, block));
+            Check(HostsBlockService.ContainsBlock(HostsFileService.ReadText(hostsPath)), "HostsFileService 写入后再读取成功");
+            HostsFileService.WriteText(hostsPath, HostsBlockService.Remove(HostsFileService.ReadText(hostsPath)));
+            Check(HostsFileService.ReadText(hostsPath) == original, "HostsFileService 恢复原内容");
+        }
+        finally
+        {
+            TryDeleteDir(tempDir);
+        }
+
+        var opsDir = NewTempDir();
+        try
+        {
+            var opsHosts = Path.Combine(opsDir, "hosts");
+            var blockPath = Path.Combine(opsDir, "block.txt");
+            var backupPath = Path.Combine(opsDir, "hosts.backup");
+            File.WriteAllText(opsHosts, original, Encoding.Latin1);
+            File.WriteAllText(blockPath, block, new UTF8Encoding(false));
+            HostsOperations.Apply(opsHosts, blockPath, backupPath);
+            Check(File.Exists(backupPath) && HostsFileService.ReadText(backupPath) == original, "首次应用保存原始 hosts 备份");
+            Check(HostsBlockService.ContainsBlock(HostsFileService.ReadText(opsHosts)), "HostsOperations 应用区块");
+
+            var m3 = new GitHubAccessMapping { Domain = "github.com", Ip = "140.82.114.4", LatencyMs = 99 };
+            var block2 = HostsBlockService.BuildBlock(new[] { m3 }, appliedAt.AddMinutes(1));
+            File.WriteAllText(blockPath, block2, new UTF8Encoding(false));
+            HostsOperations.Apply(opsHosts, blockPath, backupPath);
+            var opsApplied = HostsFileService.ReadText(opsHosts);
+            Check(opsApplied.Contains("140.82.114.4 github.com", StringComparison.Ordinal), "HostsOperations 可更新区块内容");
+            Check(opsApplied.Split(new[] { HostsBlockService.StartMarker }, StringSplitOptions.None).Length - 1 == 1, "HostsOperations 更新不叠加区块");
+            Check(HostsFileService.ReadText(backupPath) == original, "后续应用不覆盖原始 hosts 备份");
+
+            HostsOperations.Remove(opsHosts);
+            Check(HostsFileService.ReadText(opsHosts) == original, "HostsOperations 恢复原始 hosts");
+            HostsOperations.Remove(opsHosts);
+            Check(HostsFileService.ReadText(opsHosts) == original, "重复恢复保持 hosts 原样");
+
+            File.WriteAllText(blockPath, "not a managed block", new UTF8Encoding(false));
+            try
+            {
+                HostsOperations.Apply(opsHosts, blockPath, backupPath);
+                Check(false, "HostsOperations 拒绝无效区块文件");
+            }
+            catch (InvalidDataException)
+            {
+                Check(HostsFileService.ReadText(opsHosts) == original, "拒绝无效区块且不改动 hosts");
+            }
+        }
+        finally
+        {
+            TryDeleteDir(opsDir);
+        }
+
+        var s = SettingsService.CreateDefault();
+        var json = JsonSerializer.Serialize(s, SettingsService.JsonOpts);
+        var back = JsonSerializer.Deserialize<AppSettings>(json, SettingsService.JsonOpts);
+        Check(back?.AutoCopyVisitedRepoLink == true, "自动复制工程链接默认开启");
     }
 
     // ===================== 本地 mock 网络测试 =====================

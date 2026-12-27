@@ -100,7 +100,7 @@ $fSmall.Dispose()
 
 # version
 $fVer = New-Object System.Drawing.Font("Segoe UI", [single]7.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString("v1.2.1", $fVer, $dim, (New-Object System.Drawing.PointF(($W / 2), 284)), $center)
+$g.DrawString("v1.3.1", $fVer, $dim, (New-Object System.Drawing.PointF(($W / 2), 284)), $center)
 $fVer.Dispose()
 
 $center.Dispose(); $ink.Dispose(); $muted.Dispose(); $dim.Dispose()

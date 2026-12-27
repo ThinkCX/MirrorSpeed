@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         RefreshHistoryChips();
         LoadSettingsIntoUi();
         UpdateDownloadsUi();
+        InitializeGitHubAccess();
 
         PreviewKeyDown += OnWindowPreviewKeyDown;
     }
@@ -190,6 +191,14 @@ public partial class MainWindow : Window
 
     private void OnWindowClosing(object? sender, CancelEventArgs e)
     {
+        // 开启（或正在切换）GitHub 访问加速时，关闭主窗口只隐藏到托盘，保持后台运行。
+        if ((_accessActive || _accessBusy || _settings.AutoCopyVisitedRepoLink) && !_allowExit)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+
         CancelAnalysis();
         CancelAllHealth();
         try { _updateCts?.Cancel(); } catch { }
@@ -202,6 +211,7 @@ public partial class MainWindow : Window
         }
 
         _settingsService.Save(_settings);
+        CleanupAccessOnExit();
     }
 
     private void OnWindowStateChanged(object sender, EventArgs e)

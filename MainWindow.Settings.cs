@@ -22,6 +22,7 @@ public partial class MainWindow
         {
             DownloadDirBox.Text = _settings.DownloadDir;
             AutoFallbackToggle.IsChecked = _settings.AutoFallback;
+            AutoCopyVisitedToggle.IsChecked = _settings.AutoCopyVisitedRepoLink;
             UpdateUrlBox.Text = _settings.UpdateUrl ?? "";
             LastUpdateText.Text = string.IsNullOrWhiteSpace(_settings.LastUpdateLocal)
                 ? ""

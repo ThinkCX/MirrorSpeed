@@ -13,6 +13,9 @@ public sealed class AppSettings
     /// <summary>某条通道失败时，是否自动切换到下一条通道。</summary>
     public bool AutoFallback { get; set; } = true;
 
+    /// <summary>开启 GitHub 访问加速时，是否自动复制当前访问的仓库链接。</summary>
+    public bool AutoCopyVisitedRepoLink { get; set; } = true;
+
     /// <summary>镜像列表最近一次更新时间（本地时间字符串）。</summary>
     public string? LastUpdateLocal { get; set; }
 
