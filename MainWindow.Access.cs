@@ -22,9 +22,13 @@ public partial class MainWindow
 
     private readonly GitHubAccessProbeService _accessProber = new();
     private readonly GitHubAccessElevationService _accessHosts = new();
+    private readonly AddressProbePolicy _addressPolicy = new();
+    private readonly SemaphoreSlim _clipboardGate = new(1, 1);
+    private readonly CancellationTokenSource _lifecycleCts = new();
     private TrayIconService? _trayIcon;
     private DispatcherTimer? _browserTimer;
     private CancellationTokenSource? _accessCts;
+    private bool _pollInFlight;
 
     private bool _accessActive;
     private bool _accessBusy;
@@ -47,8 +51,6 @@ public partial class MainWindow
     private DateTime _lastCopyAttemptUtc;
     private DateTime _lastVisitAt;
     private uint _lastClipboardSequence;
-    private bool _addressReadInFlight;
-    private DateTime _lastAddressRequestUtc;
     private IntPtr _lastAddressHwnd;
     private string? _lastAddressUrl;
     private bool _lastAddressReadOk;
@@ -94,8 +96,10 @@ public partial class MainWindow
 
         // 工程识别与自动复制不依赖 Hosts 加速开关，程序运行时始终开启。
         StartBrowserMonitoring(resetProject: true);
-        TryConsumeCurrentClipboard();
         UpdateAccessUi();
+        // 首次剪贴板读取延后到窗口完成首帧后，且本身在后台线程执行，不占用启动关键路径。
+        Dispatcher.BeginInvoke(new Action(() => _ = TryConsumeCurrentClipboardAsync()),
+            DispatcherPriority.Background);
     }
 
     public void ShowFromBackground()
@@ -119,6 +123,8 @@ public partial class MainWindow
     {
         _allowExit = true;
         try { _accessCts?.Cancel(); } catch { }
+        try { _lifecycleCts.Cancel(); } catch { }
+        _addressPolicy.Reset();
         _browserTimer?.Stop();
     }
 
@@ -179,6 +185,8 @@ public partial class MainWindow
     private void CleanupAccessOnExit()
     {
         try { _accessCts?.Cancel(); } catch { }
+        try { _lifecycleCts.Cancel(); } catch { }
+        _addressPolicy.Reset();
         _browserTimer?.Stop();
         _trayIcon?.Dispose();
         _trayIcon = null;
@@ -578,9 +586,9 @@ public partial class MainWindow
             _lastAutoCopiedUrl = null;
             _lastAutoFilledUrl = null;
             _lastCopyAttemptUtc = DateTime.MinValue;
-            _lastClipboardSequence = GetClipboardSequenceNumber();
-            _addressReadInFlight = false;
-            _lastAddressRequestUtc = DateTime.MinValue;
+            _lastClipboardSequence = ClipboardService.SequenceNumber;
+            _addressPolicy.Reset();
+            _pollInFlight = false;
             _lastAddressHwnd = IntPtr.Zero;
             _lastAddressUrl = null;
             _lastAddressReadOk = false;
@@ -601,74 +609,121 @@ public partial class MainWindow
     private void StopBrowserMonitoring()
     {
         _browserTimer?.Stop();
+        _addressPolicy.Reset();
         _pendingProjectSlug = null;
         _pendingProjectUrl = null;
         _pendingProjectHits = 0;
         _visitIsCurrent = false;
     }
 
-    private void PollBrowserProject()
+    private async void PollBrowserProject()
     {
-        // 剪贴板序列号只在变化时读取；无论当前是否在浏览器中都要消费掉变化，避免陈旧内容以后误触发。
-        bool clipboardChanged = false;
-        string? clipboardText = null;
-        var sequence = GetClipboardSequenceNumber();
-        if (sequence != _lastClipboardSequence)
+        if (_pollInFlight) return;
+        _pollInFlight = true;
+        try
         {
-            if (!_settings.AutoCopyVisitedRepoLink)
-            {
-                // 不启用自动处理时不读取剪贴板正文，只记录序列号避免以后追补旧内容。
-                _lastClipboardSequence = sequence;
-            }
-            else if (TryGetClipboardText(out var text))
-            {
-                _lastClipboardSequence = sequence;
-                clipboardChanged = text.Length > 0;
-                clipboardText = text;
-            }
-        }
+            var ct = _lifecycleCts.Token;
+            if (ct.IsCancellationRequested) return;
 
-        bool browserForeground = TryGetForegroundBrowserWindow(out var hwnd, out var title);
-        if (browserForeground)
-        {
-            StartAddressReadIfNeeded(hwnd);
-            bool hasFreshAddress = _lastAddressHwnd == hwnd &&
-                                   _lastAddressReadOk &&
-                                   !string.IsNullOrEmpty(_lastAddressUrl) &&
-                                   (DateTime.UtcNow - _lastAddressReadUtc).TotalSeconds < 3;
-            if (hasFreshAddress)
+            // 剪贴板正文只在序列号变化时读取，并且在独立后台线程访问，UI 线程只等待任务。
+            bool clipboardChanged = false;
+            string? clipboardText = null;
+            var sequence = ClipboardService.SequenceNumber;
+            if (sequence != _lastClipboardSequence)
             {
-                var target = GitHubProjectUrlParser.TryParseProject(_lastAddressUrl);
-                if (target != null)
-                    ApplyBrowserProject(target, ProjectSource.BrowserAddress);
-                else
-                    MarkProjectNotCurrent();
-            }
-            else if (GitHubProjectTitleParser.TryParse(title) is { } project)
-            {
-                var slug = $"{project.Owner}/{project.Repo}";
-                var url = GitHubProjectTitleParser.BuildRepositoryUrl(project.Owner, project.Repo);
-                if (string.Equals(_pendingProjectSlug, slug, StringComparison.OrdinalIgnoreCase))
+                if (!_settings.AutoCopyVisitedRepoLink)
                 {
-                    _pendingProjectHits++;
+                    // 不启用自动处理时不读取剪贴板正文，只记录序列号避免以后追补旧内容。
+                    _lastClipboardSequence = sequence;
                 }
                 else
                 {
-                    _pendingProjectSlug = slug;
-                    _pendingProjectUrl = url;
-                    _pendingProjectHits = 1;
-                }
-
-                if (_pendingProjectHits >= 2)
-                {
-                    ApplyBrowserProject(new GitHubTarget
+                    ClipboardReadResult read;
+                    try
                     {
-                        Kind = TargetKind.Repo,
-                        Owner = project.Owner,
-                        Repo = project.Repo,
-                        OriginalUrl = _pendingProjectUrl ?? url,
-                        DisplayName = slug
-                    }, ProjectSource.BrowserTitle);
+                        read = await ClipboardService.ReadTextAsync(ct);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return;
+                    }
+                    if (ct.IsCancellationRequested) return;
+                    if (read.Success)
+                    {
+                        _lastClipboardSequence = sequence;
+                        clipboardChanged = read.Text.Length > 0;
+                        clipboardText = read.Text;
+                    }
+                    // 读取失败（剪贴板暂时被占用）时保留旧序列号，下个周期再试。
+                }
+            }
+
+            // 前台窗口探测和进程/标题查询也可能触及系统调用，放到后台线程，避免拖慢界面。
+            bool browserForeground = false;
+            IntPtr hwnd = IntPtr.Zero;
+            string title = "";
+            try
+            {
+                (browserForeground, hwnd, title) = await Task.Run(() =>
+                {
+                    bool ok = TryGetForegroundBrowserWindow(out var foregroundHwnd, out var foregroundTitle);
+                    return (ok, foregroundHwnd, foregroundTitle);
+                }, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            if (ct.IsCancellationRequested) return;
+
+            if (browserForeground)
+            {
+                StartAddressReadIfNeeded(hwnd, title);
+                bool hasFreshAddress = _lastAddressHwnd == hwnd &&
+                                       _lastAddressReadOk &&
+                                       !string.IsNullOrEmpty(_lastAddressUrl) &&
+                                       DateTime.UtcNow - _lastAddressReadUtc < AddressProbePolicy.FreshnessWindow;
+                if (hasFreshAddress)
+                {
+                    var target = GitHubProjectUrlParser.TryParseProject(_lastAddressUrl);
+                    if (target != null)
+                        ApplyBrowserProject(target, ProjectSource.BrowserAddress);
+                    else
+                        MarkProjectNotCurrent();
+                }
+                else if (GitHubProjectTitleParser.TryParse(title) is { } project)
+                {
+                    var slug = $"{project.Owner}/{project.Repo}";
+                    var url = GitHubProjectTitleParser.BuildRepositoryUrl(project.Owner, project.Repo);
+                    if (string.Equals(_pendingProjectSlug, slug, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _pendingProjectHits++;
+                    }
+                    else
+                    {
+                        _pendingProjectSlug = slug;
+                        _pendingProjectUrl = url;
+                        _pendingProjectHits = 1;
+                    }
+
+                    if (_pendingProjectHits >= 2)
+                    {
+                        ApplyBrowserProject(new GitHubTarget
+                        {
+                            Kind = TargetKind.Repo,
+                            Owner = project.Owner,
+                            Repo = project.Repo,
+                            OriginalUrl = _pendingProjectUrl ?? url,
+                            DisplayName = slug
+                        }, ProjectSource.BrowserTitle);
+                    }
+                }
+                else
+                {
+                    _pendingProjectSlug = null;
+                    _pendingProjectUrl = null;
+                    _pendingProjectHits = 0;
+                    MarkProjectNotCurrent();
                 }
             }
             else
@@ -678,21 +733,26 @@ public partial class MainWindow
                 _pendingProjectHits = 0;
                 MarkProjectNotCurrent();
             }
-        }
-        else
-        {
-            _pendingProjectSlug = null;
-            _pendingProjectUrl = null;
-            _pendingProjectHits = 0;
-            MarkProjectNotCurrent();
-        }
 
-        // 剪贴板是第二来源：只处理新的剪贴板内容，且当前浏览器没有正在访问的 GitHub 工程时生效。
-        if (clipboardChanged && _settings.AutoCopyVisitedRepoLink && !_visitIsCurrent &&
-            !string.IsNullOrWhiteSpace(clipboardText))
+            // 剪贴板是第二来源：只处理新的剪贴板内容，且当前浏览器没有正在访问的 GitHub 工程时生效。
+            if (clipboardChanged && _settings.AutoCopyVisitedRepoLink && !_visitIsCurrent &&
+                !string.IsNullOrWhiteSpace(clipboardText))
+            {
+                var target = GitHubProjectUrlParser.TryParseProject(clipboardText);
+                if (target != null) ApplyClipboardProject(target);
+            }
+        }
+        catch (OperationCanceledException)
         {
-            var target = GitHubProjectUrlParser.TryParseProject(clipboardText);
-            if (target != null) ApplyClipboardProject(target);
+            // 窗口退出或监测停止
+        }
+        catch
+        {
+            // 瞬时系统错误不应打断轮询；下个周期会重试
+        }
+        finally
+        {
+            _pollInFlight = false;
         }
     }
 
@@ -758,27 +818,11 @@ public partial class MainWindow
         if (_settings.AutoCopyVisitedRepoLink && urlChanged)
             AutoFillSearchBox(url);
 
-        if (_settings.AutoCopyVisitedRepoLink && _visitedProjectUrl != null &&
-            _lastAutoCopiedUrl != _visitedProjectUrl)
-        {
-            if (ClipboardContainsText(_visitedProjectUrl))
-            {
-                _lastAutoCopiedUrl = _visitedProjectUrl;
-                changed = true;
-            }
-            else if ((DateTime.UtcNow - _lastCopyAttemptUtc).TotalSeconds >= 5)
-            {
-                _lastCopyAttemptUtc = DateTime.UtcNow;
-                if (TrySetClipboardText(_visitedProjectUrl))
-                {
-                    _lastAutoCopiedUrl = _visitedProjectUrl;
-                    MarkClipboardHandled();
-                    changed = true;
-                }
-            }
-        }
-
         if (changed) UpdateVisitedUi();
+
+        // 自动复制在后台剪贴板线程完成；每次应用候选时触发，由 5 秒节流与串行门控制重试。
+        if (_settings.AutoCopyVisitedRepoLink)
+            _ = TryAutoCopyVisitedProjectAsync();
     }
 
     private void ApplyClipboardProject(GitHubTarget target)
@@ -810,11 +854,25 @@ public partial class MainWindow
         UpdateVisitedUi();
     }
 
-    private void TryConsumeCurrentClipboard()
+    private async Task TryConsumeCurrentClipboardAsync()
     {
         if (!_settings.AutoCopyVisitedRepoLink || _visitIsCurrent) return;
-        if (!TryGetClipboardText(out var text)) return;
-        if (GitHubProjectUrlParser.TryParseProject(text) is not { } target) return;
+        ClipboardReadResult read;
+        try
+        {
+            read = await ClipboardService.ReadTextAsync(_lifecycleCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch
+        {
+            return;
+        }
+        if (_lifecycleCts.IsCancellationRequested) return;
+        if (!read.Success || _visitIsCurrent || !_settings.AutoCopyVisitedRepoLink) return;
+        if (GitHubProjectUrlParser.TryParseProject(read.Text) is not { } target) return;
         ApplyClipboardProject(target);
     }
 
@@ -834,12 +892,9 @@ public partial class MainWindow
         _lastAutoFilledUrl = url;
     }
 
-    private void StartAddressReadIfNeeded(IntPtr hwnd)
+    private void StartAddressReadIfNeeded(IntPtr hwnd, string title)
     {
-        if (_addressReadInFlight) return;
-        if ((DateTime.UtcNow - _lastAddressRequestUtc).TotalMilliseconds < 1200) return;
-        _lastAddressRequestUtc = DateTime.UtcNow;
-        _addressReadInFlight = true;
+        if (!_addressPolicy.TryBegin(hwnd, title, DateTime.UtcNow)) return;
         _ = Task.Run(() =>
         {
             string? url = null;
@@ -850,7 +905,7 @@ public partial class MainWindow
             }
             catch
             {
-                _addressReadInFlight = false;
+                // 退出过程中 Dispatcher 已关闭；不再发起新的探测
             }
         });
     }
@@ -862,7 +917,7 @@ public partial class MainWindow
             try { Dispatcher.BeginInvoke(new Action(() => OnAddressReadCompleted(hwnd, url))); } catch { }
             return;
         }
-        _addressReadInFlight = false;
+        _addressPolicy.Complete(hwnd, !string.IsNullOrEmpty(url), DateTime.UtcNow);
         if (_trayIcon == null) return;
 
         _lastAddressHwnd = hwnd;
@@ -909,77 +964,94 @@ public partial class MainWindow
         }
     }
 
-    private static bool TryGetClipboardText(out string text)
-    {
-        text = "";
-        for (int i = 0; i < 2; i++)
-        {
-            try
-            {
-                if (!Clipboard.ContainsText()) return true;
-                text = Clipboard.GetText() ?? "";
-                return true;
-            }
-            catch
-            {
-                Thread.Sleep(40);
-            }
-        }
-        return false;
-    }
-
     private void MarkClipboardHandled()
     {
-        try { _lastClipboardSequence = GetClipboardSequenceNumber(); } catch { }
+        try { _lastClipboardSequence = ClipboardService.SequenceNumber; } catch { }
     }
 
-    private static bool TrySetClipboardText(string text)
+    /// <summary>自动复制当前工程链接；串行执行，避免重复轮询造成并发写入剪贴板。</summary>
+    private async Task TryAutoCopyVisitedProjectAsync()
     {
-        if (ClipboardContainsText(text)) return true;
-        for (int i = 0; i < 3; i++)
+        if (!_settings.AutoCopyVisitedRepoLink) return;
+        var ct = _lifecycleCts.Token;
+        try
         {
+            await _clipboardGate.WaitAsync(ct);
             try
             {
-                Clipboard.SetText(text);
-                return true;
+                if (!_settings.AutoCopyVisitedRepoLink) return;
+                var url = _visitedProjectUrl;
+                if (string.IsNullOrEmpty(url) || _lastAutoCopiedUrl == url) return;
+
+                var current = await ClipboardService.ReadTextAsync(ct);
+                if (ct.IsCancellationRequested) return;
+
+                if (!_settings.AutoCopyVisitedRepoLink) return;
+                url = _visitedProjectUrl;
+                if (string.IsNullOrEmpty(url) || _lastAutoCopiedUrl == url) return;
+
+                if (current.Success && string.Equals(current.Text, url, StringComparison.Ordinal))
+                {
+                    _lastAutoCopiedUrl = url;
+                    UpdateVisitedUi();
+                    return;
+                }
+
+                if ((DateTime.UtcNow - _lastCopyAttemptUtc).TotalSeconds < 5) return;
+                _lastCopyAttemptUtc = DateTime.UtcNow;
+                var ok = await ClipboardService.SetTextAsync(url, ct);
+                if (ct.IsCancellationRequested) return;
+                if (!ok) return;
+
+                _lastAutoCopiedUrl = url;
+                MarkClipboardHandled();
+                UpdateVisitedUi();
             }
-            catch
+            finally
             {
-                Thread.Sleep(40);
-                // WPF/OLE 在个别环境下可能已写入数据但仍抛出异常，回读确认后再判定失败。
-                if (ClipboardContainsText(text)) return true;
+                _clipboardGate.Release();
             }
         }
-        try
+        catch (OperationCanceledException)
         {
-            Clipboard.SetDataObject(text, true);
-            return true;
+            // 窗口退出或监测停止
         }
         catch
         {
-            Thread.Sleep(40);
-            return ClipboardContainsText(text);
+            // 剪贴板暂时不可用时保持静默，界面状态不会被误报为已复制
         }
     }
 
-    private static bool ClipboardContainsText(string expected)
+    private async Task<bool> TryCopyVisitedProjectLinkAsync(bool silent = false)
     {
+        var url = _visitedProjectUrl;
+        if (string.IsNullOrEmpty(url)) return false;
+        bool ok;
+        var ct = _lifecycleCts.Token;
+        bool gateHeld = false;
         try
         {
-            return Clipboard.ContainsText() && string.Equals(Clipboard.GetText(), expected, StringComparison.Ordinal);
+            // 与自动复制串行，避免旧工程的自动复制在手动复制之后又把剪贴板改回去。
+            await _clipboardGate.WaitAsync(ct);
+            gateHeld = true;
+            ok = await ClipboardService.SetTextAsync(url, ct);
         }
-        catch
+        catch (OperationCanceledException)
         {
             return false;
         }
-    }
-
-    private bool TryCopyVisitedProjectLink(bool silent = false)
-    {
-        if (string.IsNullOrEmpty(_visitedProjectUrl)) return false;
-        if (TrySetClipboardText(_visitedProjectUrl))
+        catch
         {
-            _lastAutoCopiedUrl = _visitedProjectUrl;
+            ok = false;
+        }
+        finally
+        {
+            if (gateHeld) _clipboardGate.Release();
+        }
+        if (_lifecycleCts.IsCancellationRequested) return false;
+        if (ok)
+        {
+            _lastAutoCopiedUrl = url;
             MarkClipboardHandled();
             if (!silent) ShowToast("已复制工程链接", ToastKind.Success);
             UpdateVisitedUi();
@@ -989,12 +1061,12 @@ public partial class MainWindow
         return false;
     }
 
-    private void OnCopyVisitedProjectClick(object sender, RoutedEventArgs e)
+    private async void OnCopyVisitedProjectClick(object sender, RoutedEventArgs e)
     {
-        if (!TryCopyVisitedProjectLink()) return;
+        await TryCopyVisitedProjectLinkAsync();
     }
 
-    private void OnAutoCopyVisitedChanged(object sender, RoutedEventArgs e)
+    private async void OnAutoCopyVisitedChanged(object sender, RoutedEventArgs e)
     {
         if (_loadingSettings) return;
         bool on = AutoCopyVisitedToggle.IsChecked == true;
@@ -1005,9 +1077,9 @@ public partial class MainWindow
         {
             _lastAutoCopiedUrl = null;
             if (!string.IsNullOrEmpty(_visitedProjectSlug))
-                TryCopyVisitedProjectLink();
+                await TryCopyVisitedProjectLinkAsync();
             else
-                TryConsumeCurrentClipboard();
+                await TryConsumeCurrentClipboardAsync();
         }
         UpdateAccessUi();
     }
@@ -1021,6 +1093,4 @@ public partial class MainWindow
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
-    [DllImport("user32.dll")]
-    private static extern uint GetClipboardSequenceNumber();
 }

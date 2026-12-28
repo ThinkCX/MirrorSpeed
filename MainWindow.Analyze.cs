@@ -30,15 +30,22 @@ public partial class MainWindow
 
     private async void OnPasteClick(object sender, RoutedEventArgs e)
     {
-        string text = "";
+        ClipboardReadResult read;
         try
         {
-            if (Clipboard.ContainsText()) text = Clipboard.GetText();
+            read = await ClipboardService.ReadTextAsync();
         }
         catch
         {
-            // ignore
+            ShowToast("剪贴板被占用，请稍后再试", ToastKind.Info);
+            return;
         }
+        if (!read.Success)
+        {
+            ShowToast("剪贴板被占用，请稍后再试", ToastKind.Info);
+            return;
+        }
+        var text = read.Text;
         if (string.IsNullOrWhiteSpace(text))
         {
             ShowToast("剪贴板为空", ToastKind.Info);
@@ -48,9 +55,9 @@ public partial class MainWindow
         await SubmitAsync(SearchBox.Text);
     }
 
-    private void OnCopyOriginalClick(object sender, RoutedEventArgs e)
+    private async void OnCopyOriginalClick(object sender, RoutedEventArgs e)
     {
-        if (_current != null) CopyText(_current.OriginalUrl);
+        if (_current != null) await CopyTextAsync(_current.OriginalUrl);
     }
 
     private void OnOpenOriginalClick(object sender, RoutedEventArgs e) => OpenUrl(_current?.OriginalUrl);
@@ -833,23 +840,23 @@ public partial class MainWindow
 
     // ===================== 复制 / 展开 / 开始下载 =====================
 
-    private void OnCopyChannelClick(object sender, RoutedEventArgs e)
+    private async void OnCopyChannelClick(object sender, RoutedEventArgs e)
     {
         if (GetTag<ChannelViewModel>(sender) is { } ch)
-            CopyText(ch.Option.Command ?? ch.Url);
+            await CopyTextAsync(ch.Option.Command ?? ch.Url);
     }
 
-    private void OnCopyCloneClick(object sender, RoutedEventArgs e)
+    private async void OnCopyCloneClick(object sender, RoutedEventArgs e)
     {
         if (GetTag<ChannelViewModel>(sender) is { } ch)
-            CopyText(ch.Option.Command ?? ch.Url, "已复制命令");
+            await CopyTextAsync(ch.Option.Command ?? ch.Url, "已复制命令");
     }
 
-    private void OnCopyAssetLinksClick(object sender, RoutedEventArgs e)
+    private async void OnCopyAssetLinksClick(object sender, RoutedEventArgs e)
     {
         if (GetTag<AssetViewModel>(sender) is not { } vm) return;
         var count = vm.Channels.Count(c => !c.IsCommand);
-        CopyText(vm.AllLinksText, $"{count} 条链接已复制");
+        await CopyTextAsync(vm.AllLinksText, $"{count} 条链接已复制");
     }
 
     private void OnToggleAssetClick(object sender, RoutedEventArgs e)
@@ -864,11 +871,11 @@ public partial class MainWindow
         }
     }
 
-    private void OnCopyAllSingleClick(object sender, RoutedEventArgs e)
+    private async void OnCopyAllSingleClick(object sender, RoutedEventArgs e)
     {
         if (_singleChannels.Count == 0) return;
         var links = _singleChannels.Where(c => !c.IsCommand).Select(c => $"{c.Name}: {c.Url}");
-        CopyText(string.Join("\n", links), "全部链接已复制");
+        await CopyTextAsync(string.Join("\n", links), "全部链接已复制");
     }
 
     private void OnDownloadChannelClick(object sender, RoutedEventArgs e)
@@ -876,10 +883,10 @@ public partial class MainWindow
         if (GetTag<ChannelViewModel>(sender) is { } ch) StartDownload(ch);
     }
 
-    private void OnPillClick(object sender, RoutedEventArgs e)
+    private async void OnPillClick(object sender, RoutedEventArgs e)
     {
         if (GetTag<ChannelViewModel>(sender) is not { } ch) return;
-        if (ch.IsCommand) CopyText(ch.Option.Command, "已复制命令");
+        if (ch.IsCommand) await CopyTextAsync(ch.Option.Command, "已复制命令");
         else StartDownload(ch);
     }
 

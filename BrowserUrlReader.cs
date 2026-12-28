@@ -8,6 +8,7 @@ internal static class BrowserUrlReader
     private static readonly string[] AddressAutomationIds =
     {
         "addressEditBox",      // Chrome / Edge
+        "view_1017",           // 新版 Edge（Chromium）地址栏
         "view_1012",           // Quark
         "urlbar-input",        // Firefox
         "addressBar",
@@ -22,8 +23,25 @@ internal static class BrowserUrlReader
         "Address and search bar",
         "Search or enter address",
         "Search with Google or enter address",
-        "搜索或输入网址"
+        "搜索或输入网址",
+        "地址栏"
     };
+
+    // 把全部 AutomationId / Name 合并为一次条件查询：最多两次跨进程树搜索，
+    // 而不是为每个候选各做一次全树遍历。
+    private static readonly Condition AddressIdCondition = BuildEditCondition(
+        AutomationElement.AutomationIdProperty, AddressAutomationIds);
+    private static readonly Condition AddressNameCondition = BuildEditCondition(
+        AutomationElement.NameProperty, AddressNames);
+
+    private static Condition BuildEditCondition(AutomationProperty property, string[] values)
+    {
+        var matches = new Condition[values.Length];
+        for (int i = 0; i < values.Length; i++) matches[i] = new PropertyCondition(property, values[i]);
+        return new AndCondition(
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
+            new OrCondition(matches));
+    }
 
     public static string? TryGetAddress(IntPtr hwnd)
     {
@@ -33,25 +51,8 @@ internal static class BrowserUrlReader
             var root = AutomationElement.FromHandle(hwnd);
             if (root == null) return null;
 
-            AutomationElement? address = null;
-            foreach (var id in AddressAutomationIds)
-            {
-                address = root.FindFirst(TreeScope.Descendants, new AndCondition(
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-                    new PropertyCondition(AutomationElement.AutomationIdProperty, id)));
-                if (address != null) break;
-            }
-
-            if (address == null)
-            {
-                foreach (var name in AddressNames)
-                {
-                    address = root.FindFirst(TreeScope.Descendants, new AndCondition(
-                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-                        new PropertyCondition(AutomationElement.NameProperty, name)));
-                    if (address != null) break;
-                }
-            }
+            var address = root.FindFirst(TreeScope.Descendants, AddressIdCondition) ??
+                          root.FindFirst(TreeScope.Descendants, AddressNameCondition);
 
             if (address == null) return null;
             if (!address.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ||

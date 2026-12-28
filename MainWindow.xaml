@@ -718,7 +718,7 @@
                                     </StackPanel>
                                 </controls:NeuSurface>
 
-                                <TextBlock Text="v1.3.1 · Hosts 优选访问加速 · 不保存凭据 · 优先自动校验 SHA-256" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,0"/>
+                                <TextBlock Text="v1.3.2 · Hosts 优选访问加速 · 不保存凭据 · 优先自动校验 SHA-256" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,18,0,0"/>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

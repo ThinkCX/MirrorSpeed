@@ -399,21 +399,16 @@ public partial class MainWindow : Window
         }
     }
 
-    private void CopyText(string? text, string message = "已复制")
+    private async Task CopyTextAsync(string? text, string message = "已复制")
     {
         if (string.IsNullOrEmpty(text)) return;
-        try
+        bool ok;
+        try { ok = await ClipboardService.SetTextAsync(text); }
+        catch { ok = false; }
+        if (!ok)
         {
-            Clipboard.SetText(text);
-        }
-        catch
-        {
-            try { Clipboard.SetDataObject(text, true); }
-            catch
-            {
-                ShowToast("剪贴板被占用", ToastKind.Error);
-                return;
-            }
+            ShowToast("剪贴板被占用", ToastKind.Error);
+            return;
         }
         ShowToast(message, ToastKind.Success);
     }

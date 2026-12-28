@@ -23,9 +23,11 @@ internal static class Program
 
     private static void Section(string title) => Console.WriteLine($"\n== {title} ==");
 
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
+        if (args.Length >= 2 && args[0] == "--clipboard-hold" && int.TryParse(args[1], out int holdMs))
+            return PerformanceRegressionTests.RunClipboardHoldProcess(holdMs);
         TestParser();
         TestChannelBuilder();
         TestSettingsAndMigration();
@@ -39,6 +41,9 @@ internal static class Program
         await TestRetryAfterAsync();
         await TestLowSpeedFailoverAsync();
         await TestResumeAndPartSafetyAsync();
+        var perf = await PerformanceRegressionTests.RunAsync();
+        _passed += perf.Passed;
+        _failed += perf.Failed;
         Console.WriteLine($"\n==== 结果: {_passed} 通过, {_failed} 失败 ====");
         return _failed == 0 ? 0 : 1;
     }
