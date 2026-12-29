@@ -108,7 +108,7 @@ internal static class Program
 
         var release = GitHubLinkParser.Parse("https://github.com/owner/repo/releases/download/v1.0/app.zip")!;
         var ch = ChannelBuilder.ForFile(release, mirrors);
-        Check(ch.Count == 9, $"Release 通道数 = 9（8 镜像 + 直连），实际 {ch.Count}");
+        Check(ch.Count == 12, $"Release 通道数 = 12（11 镜像 + 直连），实际 {ch.Count}");
         Check(ch.All(c => c.Name != "tvv.tw"), "不支持 Release 的镜像被排除");
         Check(ch.Any(c => c.Url == "https://gh-proxy.com/https://github.com/owner/repo/releases/download/v1.0/app.zip"), "前缀拼接正确");
         Check(ch[^1].IsDirect && ch[^1].Url == release.OriginalUrl, "直连排在最后");
@@ -123,7 +123,7 @@ internal static class Program
         Check(ch[^1].Url == "https://raw.githubusercontent.com/owner/repo/dev/dir/hello%20world.js", "blob 直连使用 raw 地址");
 
         var clone = ChannelBuilder.ForClone("owner", "repo", mirrors);
-        Check(clone.Count == 8, $"clone 通道数 = 8（7 镜像 + 直连），实际 {clone.Count}");
+        Check(clone.Count == 10, $"clone 通道数 = 10（9 镜像 + 直连），实际 {clone.Count}");
         Check(clone.All(c => c.Command != null && c.Command.StartsWith("git clone https://", StringComparison.Ordinal)), "clone 命令格式正确");
         Check(clone.Any(c => c.Url == "https://fastgit.cc/https://github.com/owner/repo.git"), "clone 前缀拼接正确");
 
@@ -139,10 +139,10 @@ internal static class Program
         var s = SettingsService.CreateDefault();
         var json = JsonSerializer.Serialize(s, SettingsService.JsonOpts);
         var back = JsonSerializer.Deserialize<AppSettings>(json, SettingsService.JsonOpts);
-        Check(back != null && back.Mirrors.Count == 9, "配置可往返序列化");
+        Check(back != null && back.Mirrors.Count == 12, "配置可往返序列化");
         Check(back!.Mirrors.First(m => m.Id == "gh-proxy-com").Api, "镜像能力字段保留");
         Check(json.Contains("\"prefix\": \"https://gh-proxy.com/\"", StringComparison.Ordinal), "camelCase JSON 字段");
-        Check(DefaultMirrors.Create().Count == 9, "内置 9 个镜像");
+        Check(DefaultMirrors.Create().Count == 12, "内置 12 个镜像");
         Check(s.ManifestVersion == DefaultMirrors.ManifestVersion, "默认清单版本正确");
         Check(s.UpdateUrl == DefaultMirrors.DefaultUpdateUrl, "默认更新地址使用仓库固定地址");
         Check(DefaultMirrors.DefaultUpdateUrl.StartsWith("https://raw.githubusercontent.com/ThinkCX/MirrorSpeed/", StringComparison.Ordinal), "默认地址不再指向匿名粘贴站");

@@ -5,7 +5,7 @@ namespace MirrorSpeed.Services;
 public static class DefaultMirrors
 {
     /// <summary>内置清单结构与默认清单版本；低于该版本的远端清单会被拒绝。</summary>
-    public const int ManifestVersion = 2;
+    public const int ManifestVersion = 3;
 
     /// <summary>默认在线清单：本仓库固定原始地址，不再使用匿名粘贴站。</summary>
     public const string DefaultUpdateUrl = "https://raw.githubusercontent.com/ThinkCX/MirrorSpeed/main/Assets/mirrors.json";
@@ -71,13 +71,31 @@ public static class DefaultMirrors
             Id = "tvv-tw", Name = "tvv.tw", Prefix = "https://tvv.tw/",
             Release = false, Raw = true, Archive = true, Clone = true, Gist = true, Api = true,
             Note = "克隆与 API 备用（Release 下载不可用）"
+        },
+        new MirrorConfig
+        {
+            Id = "gh-proxy-edgeone", Name = "gh-proxy EdgeOne", Prefix = "https://edgeone.gh-proxy.org/",
+            Release = true, Raw = true, Archive = true, Clone = true, Gist = true, Api = true,
+            Note = "全生态 · EdgeOne 边缘线路"
+        },
+        new MirrorConfig
+        {
+            Id = "ghproxy-net", Name = "ghproxy.net", Prefix = "https://ghproxy.net/",
+            Release = true, Raw = true, Archive = true, Clone = true, Gist = false, Api = false,
+            Note = "下载与克隆备用 · Release 实测较快"
+        },
+        new MirrorConfig
+        {
+            Id = "gh-noki-eu", Name = "gh.noki.eu.org", Prefix = "https://gh.noki.eu.org/",
+            Release = true, Raw = true, Archive = true, Clone = false, Gist = true, Api = true,
+            Note = "下载与 API 备用（不支持克隆）"
         }
     };
 
     public static object BuildPayload() => new
     {
         version = ManifestVersion,
-        updatedAt = "2026-12-26",
+        updatedAt = "2026-12-29",
         description = "MirrorSpeed 默认镜像列表。字段：name / prefix / enabled / release / raw / archive / clone / gist / api / note",
         mirrors = Create().Select(m => new
         {

@@ -17,7 +17,7 @@ public sealed class MirrorUpdateResult
 
 /// <summary>
 /// 在线更新镜像列表。支持：
-/// 1) MirrorSpeed 自有格式：{ "version": 2, "mirrors": [ { "name", "prefix", "release", ... } ] }
+/// 1) MirrorSpeed 自有格式：{ "version": 3, "mirrors": [ { "name", "prefix", "release", ... } ] }
 /// 2) 社区汇总格式：github_mirrors.urls / prefixes / urls / 纯字符串数组。
 /// 所有新镜像都必须先做真实目标探测；清单版本低于当前版本时拒绝回滚。
 /// </summary>
