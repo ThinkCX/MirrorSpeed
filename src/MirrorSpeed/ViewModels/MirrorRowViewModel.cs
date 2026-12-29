@@ -1,5 +1,6 @@
 using System.Windows;
 using MirrorSpeed.Models;
+using System.Windows.Media;
 
 namespace MirrorSpeed.ViewModels;
 
@@ -25,6 +26,7 @@ public sealed class MirrorRowViewModel : ObservableObject
     }
 
     public string Name => Config.Name;
+    public Brush RouteBrush => RoutePalette.ForRoute(Config.Name, false);
     public string Prefix => Config.NormalizedPrefix;
     public string Note => Config.Note ?? "";
     public Visibility NoteVisibility => string.IsNullOrWhiteSpace(Config.Note) ? Visibility.Collapsed : Visibility.Visible;

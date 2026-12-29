@@ -1,7 +1,7 @@
-﻿# Generates installer\wizard-sidebar.bmp (164x314, the Modern UI welcome/finish sidebar art)
-# in the light neumorphic style: soft gray panel, raised icon tile, ink wordmark,
-# pure blue accent bar.
-# Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-wizard-bmp.ps1
+# Generates installer\wizard-sidebar.bmp (164x314, Modern UI welcome/finish sidebar)
+# for the "Mirror Dispatch Table" identity: warm paper, graphite instrument foot,
+# mirrored-route app icon, and three route-coloured feature marks.
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-wizard-bmp.ps1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
@@ -17,93 +17,99 @@ $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQuality
 $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
 $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
-function C([int]$a, [int]$r, [int]$gg, [int]$b) {
+function Color([int]$r, [int]$gg, [int]$b, [int]$a = 255) {
     return [System.Drawing.Color]::FromArgb($a, $r, $gg, $b)
 }
 
-# background: soft vertical gray
-$bgRect = New-Object System.Drawing.Rectangle(0, 0, $W, $H)
-$bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush($bgRect, (C 255 0xEC 0xEE 0xF1), (C 255 0xDF 0xE2 0xE8), 90.0)
-$g.FillRectangle($bg, $bgRect)
-$bg.Dispose()
+function New-RoundedPath([single]$x, [single]$y, [single]$w, [single]$h, [single]$r) {
+    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = $r * 2
+    $p.AddArc($x, $y, $d, $d, 180, 90)
+    $p.AddArc(($x + $w - $d), $y, $d, $d, 270, 90)
+    $p.AddArc(($x + $w - $d), ($y + $h - $d), $d, $d, 0, 90)
+    $p.AddArc($x, ($y + $h - $d), $d, $d, 90, 90)
+    $p.CloseFigure()
+    return $p
+}
 
-# subtle white glow top-left, soft shade bottom-right
-$glow = New-Object System.Drawing.Drawing2D.GraphicsPath
-$glow.AddEllipse(-70, -80, 260, 230)
-$pgb = New-Object System.Drawing.Drawing2D.PathGradientBrush($glow)
-$pgb.CenterPoint = New-Object System.Drawing.PointF(30, 10)
-$pgb.CenterColor = (C 150 255 255 255)
-$pgb.SurroundColors = @((C 0 255 255 255))
-$g.FillPath($pgb, $glow)
-$pgb.Dispose(); $glow.Dispose()
+# Warm drafting paper field.
+$paper = New-Object System.Drawing.SolidBrush((Color 0xEC 0xE8 0xDD))
+$g.FillRectangle($paper, 0, 0, $W, $H)
+$paper.Dispose()
 
-$shade = New-Object System.Drawing.Drawing2D.GraphicsPath
-$shade.AddEllipse(40, 170, 230, 230)
-$pgb2 = New-Object System.Drawing.Drawing2D.PathGradientBrush($shade)
-$pgb2.CenterPoint = New-Object System.Drawing.PointF(150, 290)
-$pgb2.CenterColor = (C 60 0x7C 0x86 0x98)
-$pgb2.SurroundColors = @((C 0 0x7C 0x86 0x98))
-$g.FillPath($pgb2, $shade)
-$pgb2.Dispose(); $shade.Dispose()
+# Sparse drafting ticks along the edges.
+$tickPen = New-Object System.Drawing.Pen((Color 0xC8 0xC1 0xB2), 1)
+foreach ($y in @(34, 76, 118, 160, 202, 244)) {
+    $g.DrawLine($tickPen, 12, $y, 18, $y)
+    $g.DrawLine($tickPen, ($W - 18), $y, ($W - 12), $y)
+}
+$tickPen.Dispose()
 
-# soft shadow under the raised icon tile
-$tx = 50; $ty = 46; $ts = 64
-$shadow = New-Object System.Drawing.Drawing2D.GraphicsPath
-$shadow.AddEllipse(($tx - 2), ($ty + 18), ($ts + 14), ($ts + 14))
-$spb = New-Object System.Drawing.Drawing2D.PathGradientBrush($shadow)
-$spb.CenterPoint = New-Object System.Drawing.PointF(($tx + $ts / 2 + 6), ($ty + $ts / 2 + 8))
-$spb.CenterColor = (C 95 0x6C 0x76 0x88)
-$spb.SurroundColors = @((C 0 0x6C 0x76 0x88))
-$g.FillPath($spb, $shadow)
-$spb.Dispose(); $shadow.Dispose()
-
-# crawler icon tile
+# New graphite route icon.
 $icon = [System.Drawing.Image]::FromFile($iconPath)
-$g.DrawImage($icon, (New-Object System.Drawing.Rectangle($tx, $ty, $ts, $ts)))
+$g.DrawImage($icon, (New-Object System.Drawing.Rectangle(46, 34, 72, 72)))
 $icon.Dispose()
 
-# wordmark + tagline
 $center = New-Object System.Drawing.StringFormat
 $center.Alignment = [System.Drawing.StringAlignment]::Center
 $center.LineAlignment = [System.Drawing.StringAlignment]::Near
-$ink = New-Object System.Drawing.SolidBrush((C 255 0x17 0x19 0x1C))
-$fTitle = New-Object System.Drawing.Font("Segoe UI", [single]17, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString("MirrorSpeed", $fTitle, $ink, (New-Object System.Drawing.PointF(($W / 2), 128)), $center)
+
+$ink = New-Object System.Drawing.SolidBrush((Color 0x17 0x20 0x25))
+$fTitle = New-Object System.Drawing.Font("Bahnschrift", [single]20, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
+$g.DrawString("MirrorSpeed", $fTitle, $ink, (New-Object System.Drawing.PointF(($W / 2), 119)), $center)
 $fTitle.Dispose()
 
-$muted = New-Object System.Drawing.SolidBrush((C 255 0x6C 0x73 0x7E))
-$fTag = New-Object System.Drawing.Font("Microsoft YaHei UI", [single]8.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString("GitHub 链接加速下载", $fTag, $muted, (New-Object System.Drawing.PointF(($W / 2), 152)), $center)
+$muted = New-Object System.Drawing.SolidBrush((Color 0x3F 0x4D 0x51))
+$fTag = New-Object System.Drawing.Font("Microsoft YaHei UI", [single]9, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$g.DrawString("镜像调度台  ·  下载与访问", $fTag, $muted, (New-Object System.Drawing.PointF(($W / 2), 148)), $center)
 $fTag.Dispose()
 
-# pure blue accent bar
-$blue = New-Object System.Drawing.SolidBrush((C 255 0x2F 0x6B 0xFF))
-$barW = 34; $barH = 3
-$barPath = New-Object System.Drawing.Drawing2D.GraphicsPath
-$barR = 1.5
-$bx = ($W - $barW) / 2; $by = 174
-$barPath.AddArc($bx, $by, ($barH), ($barH), 180, 90)
-$barPath.AddArc(($bx + $barW - $barH), $by, $barH, $barH, 270, 90)
-$barPath.AddArc(($bx + $barW - $barH), ($by + $barH - $barH), $barH, $barH, 0, 90)
-$barPath.AddArc($bx, ($by + $barH - $barH), $barH, $barH, 90, 90)
-$barPath.CloseFigure()
-$g.FillPath($blue, $barPath)
-$barPath.Dispose(); $blue.Dispose()
+# Signal-lacquer rule.
+$signal = New-Object System.Drawing.SolidBrush((Color 0xC4 0x42 0x32))
+$rule = New-RoundedPath 64 171 36 4 2
+$g.FillPath($signal, $rule)
+$rule.Dispose(); $signal.Dispose()
 
-# feature hints
-$dim = New-Object System.Drawing.SolidBrush((C 255 0x7B 0x82 0x8D))
-$fSmall = New-Object System.Drawing.Font("Microsoft YaHei UI", [single]8, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString("真实吞吐测速", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 196)), $center)
-$g.DrawString("8 段并发下载", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 213)), $center)
-$g.DrawString("SHA-256 校验", $fSmall, $dim, (New-Object System.Drawing.PointF(($W / 2), 230)), $center)
-$fSmall.Dispose()
+# Feature record rows, each with a route identity mark.
+$rows = @(
+    @{ Y = 191; Color = (Color 0x35 0x58 0xC4); Text = "真实吞吐测速" },
+    @{ Y = 209; Color = (Color 0x00 0x6E 0x75); Text = "8 段并发下载" },
+    @{ Y = 227; Color = (Color 0x87 0x5B 0x0E); Text = "SHA-256 校验" }
+)
+$fSmall = New-Object System.Drawing.Font("Microsoft YaHei UI", [single]8.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$rowInk = New-Object System.Drawing.SolidBrush((Color 0x3F 0x4D 0x51))
+foreach ($row in $rows) {
+    $mark = New-Object System.Drawing.SolidBrush([System.Drawing.Color]$row.Color)
+    $g.FillRectangle($mark, 39, ($row.Y + 4), 5, 5)
+    $mark.Dispose()
+    $g.DrawString($row.Text, $fSmall, $rowInk, (New-Object System.Drawing.PointF(($W / 2), $row.Y)), $center.Clone())
+}
+$fSmall.Dispose(); $rowInk.Dispose()
 
-# version
-$fVer = New-Object System.Drawing.Font("Segoe UI", [single]7.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
-$g.DrawString("v1.3.2", $fVer, $dim, (New-Object System.Drawing.PointF(($W / 2), 284)), $center)
-$fVer.Dispose()
+# Graphite instrument foot.
+$footer = New-Object System.Drawing.Drawing2D.GraphicsPath
+$footer.AddArc(0, 252, 36, 36, 180, 90)
+$footer.AddLine(18, 252, ($W - 18), 252)
+$footer.AddArc(($W - 36), 252, 36, 36, 270, 90)
+$footer.AddLine($W, 288, $W, $H)
+$footer.AddLine($W, $H, 0, $H)
+$footer.CloseFigure()
+$graphite = New-Object System.Drawing.SolidBrush((Color 0x17 0x1C 0x20))
+$g.FillPath($graphite, $footer)
+$graphite.Dispose(); $footer.Dispose()
 
-$center.Dispose(); $ink.Dispose(); $muted.Dispose(); $dim.Dispose()
+$railLine = New-Object System.Drawing.Pen((Color 0x36 0x42 0x48), 1)
+$g.DrawLine($railLine, 28, 263, ($W - 28), 263)
+$railLine.Dispose()
+
+$rail = New-Object System.Drawing.SolidBrush((Color 0xA3 0xAF 0xAF))
+$paperText = New-Object System.Drawing.SolidBrush((Color 0xF3 0xEF 0xE5))
+$fRail = New-Object System.Drawing.Font("Microsoft YaHei UI", [single]8.5, [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+$g.DrawString("MIRROR DISPATCH", $fRail, $rail, (New-Object System.Drawing.PointF(($W / 2), 270)), $center)
+$g.DrawString("v1.3.3", $fRail, $paperText, (New-Object System.Drawing.PointF(($W / 2), 286)), $center)
+$fRail.Dispose(); $rail.Dispose(); $paperText.Dispose()
+
+$center.Dispose(); $ink.Dispose(); $muted.Dispose()
 $g.Dispose()
 $bmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Bmp)
 $bmp.Dispose()

@@ -457,9 +457,12 @@ public partial class MainWindow
         AccessReoptimizeButton.IsEnabled = !_accessBusy;
         TitleAccessButton.IsEnabled = !_accessBusy;
         bool highlighted = _accessActive || _accessBusy;
-        TitleAccessButton.Background = highlighted ? Res("AccentTintBrush") : Brushes.Transparent;
-        TitleAccessButton.Foreground = highlighted ? Res("AccentBlueBrush") : SolidBrush("#4B4B50");
+        TitleAccessButton.Background = highlighted ? Res("RailActiveBrush") : Brushes.Transparent;
+        TitleAccessButton.Foreground = highlighted ? Res("RailSignalBrush") : Res("RailMutedBrush");
         TitleAccessGlyph.Text = _accessActive ? "\uE73E" : "\uE945";
+        TitleAccessText.Text = _accessBusy
+            ? "访问加速 · 处理中"
+            : _accessActive ? "访问加速 · 已开启" : "访问加速";
         TitleAccessButton.ToolTip = _accessActive
             ? "点击关闭 GitHub 访问加速并恢复 hosts"
             : "Hosts 优选 IP，加速访问 GitHub";
@@ -470,23 +473,23 @@ public partial class MainWindow
         {
             AccessStateText.Text = "正在" + _accessBusyBadge + "…";
             AccessStateBadge.Background = Res("AccentTintBrush");
-            AccessStateText.Foreground = Res("AccentBlueBrush");
+            AccessStateText.Foreground = Res("AccentBrush");
             AccessSummaryText.Text = _accessBusyLabel;
             AccessSummaryText.Foreground = Res("TextMutedBrush");
             AccessSummaryText.ToolTip = null;
-            AccessGlyphText.Foreground = Res("AccentBlueBrush");
+            AccessGlyphText.Foreground = Res("AccentBrush");
         }
         else if (_accessActive)
         {
             AccessStateText.Text = "已加速";
             AccessStateBadge.Background = Res("AccentGreenTintBrush");
-            AccessStateText.Foreground = SolidBrush("#248A3D");
+            AccessStateText.Foreground = Res("SuccessBrush");
             AccessSummaryText.Text = string.IsNullOrEmpty(_accessError)
                 ? BuildAccessSummary() : _accessError;
             AccessSummaryText.Foreground = string.IsNullOrEmpty(_accessError)
                 ? Res("TextMutedBrush") : Res("DangerBrush");
             AccessSummaryText.ToolTip = string.IsNullOrEmpty(_accessError) ? BuildAccessTooltip() : _accessError;
-            AccessGlyphText.Foreground = Res("AccentBlueBrush");
+            AccessGlyphText.Foreground = Res("SuccessBrush");
         }
         else if (!string.IsNullOrEmpty(_accessError))
         {
@@ -496,16 +499,17 @@ public partial class MainWindow
             AccessSummaryText.Text = _accessError;
             AccessSummaryText.Foreground = Res("DangerBrush");
             AccessSummaryText.ToolTip = _accessError;
-            AccessGlyphText.Foreground = Res("TextMutedBrush");
+            AccessGlyphText.Foreground = Res("DangerBrush");
         }
         else
         {
             AccessStateText.Text = "未开启";
-            AccessStateBadge.Background = Res("AccentTintBrush");
-            AccessStateText.Foreground = Res("AccentBlueBrush");
+            AccessStateBadge.Background = Res("NeutralTintBrush");
+            AccessStateText.Foreground = Res("TextSecondaryBrush");
             AccessSummaryText.Text = "Hosts 优选 IP";
             AccessSummaryText.Foreground = Res("TextMutedBrush");
             AccessSummaryText.ToolTip = null;
+            AccessGlyphText.Foreground = Res("TextMutedBrush");
         }
 
         UpdateVisitedUi();
@@ -540,9 +544,13 @@ public partial class MainWindow
 
         if (string.IsNullOrEmpty(_visitedProjectSlug))
         {
-            VisitedCaptionText.Text = "当前访问";
+            VisitedCaptionText.Text = "待识别";
             VisitedProjectText.Text = "打开 GitHub 仓库页面后，这里会自动显示工程并复制链接";
+            VisitedProjectText.Foreground = Res("TextMutedBrush");
             VisitedProjectText.ToolTip = null;
+            VisitedCopyStateText.Text = "浏览器与剪贴板监控中";
+            VisitedCopyStateText.Foreground = Res("TextMutedBrush");
+            VisitedCopyStateText.ToolTip = null;
             VisitedCopyButton.Visibility = Visibility.Collapsed;
         }
         else
@@ -551,6 +559,7 @@ public partial class MainWindow
                 ? "当前访问"
                 : _visitedProjectSource == ProjectSource.Clipboard ? "剪贴板链接" : "最近访问";
             VisitedProjectText.Text = _visitedProjectSlug;
+            VisitedProjectText.Foreground = Res("TextPrimaryBrush");
             var sourceText = _visitedProjectSource switch
             {
                 ProjectSource.BrowserAddress => "浏览器地址栏",
@@ -563,6 +572,14 @@ public partial class MainWindow
             else if (_visitedProjectSource == ProjectSource.Clipboard) copyState = "链接来自剪贴板";
             else if (_lastAutoCopiedUrl == _visitedProjectUrl) copyState = "链接已自动复制到剪贴板";
             else copyState = "尚未复制，可点击右侧按钮复制";
+            bool autoCopied = _settings.AutoCopyVisitedRepoLink &&
+                              _visitedProjectSource != ProjectSource.Clipboard &&
+                              _lastAutoCopiedUrl == _visitedProjectUrl;
+            VisitedCopyStateText.Text = copyState;
+            VisitedCopyStateText.Foreground = !_settings.AutoCopyVisitedRepoLink
+                ? Res("WarningBrush")
+                : autoCopied ? Res("SuccessBrush") : Res("TextMutedBrush");
+            VisitedCopyStateText.ToolTip = copyState;
             VisitedProjectText.ToolTip =
                 $"{_visitedProjectUrl}\n识别时间：{_lastVisitAt:HH:mm:ss}\n来源：{sourceText}\n{copyState}";
             VisitedCopyButton.Visibility = Visibility.Visible;

@@ -286,23 +286,6 @@ public partial class MainWindow
 
         MainScroll.ScrollToTop();
 
-        // 布局完成后平滑滚动到结果头部，让通道列表直接进入视野
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            try
-            {
-                if (ResultPanel.Visibility != Visibility.Visible) return;
-                MainScroll.UpdateLayout();
-                var pos = ResultPanel.TranslatePoint(new Point(0, 0), MainScroll);
-                var target = Math.Max(0, MainScroll.VerticalOffset + pos.Y - 8);
-                Controls.SmoothScroll.AnimateTo(MainScroll, target, 620);
-            }
-            catch
-            {
-                // ignore
-            }
-        }), DispatcherPriority.ContextIdle);
-
         if (_singleChannels.Count > 0)
         {
             var token = _healthCts?.Token ?? CancellationToken.None;
@@ -326,21 +309,21 @@ public partial class MainWindow
             label = "Gist 文件";
             subtitle = $"{owner}Gist {ShortId(target.GistId)}";
             glyph = "\uE943";
-            color = "#AF52DE";
+            color = "#6C50AE";
         }
         else if (target.Kind == TargetKind.Raw)
         {
             label = "Raw 文件";
             subtitle = $"{target.Owner}/{target.Repo}" + (string.IsNullOrWhiteSpace(target.Ref) ? "" : $" · {target.Ref}");
             glyph = "\uE7C3";
-            color = "#34C759";
+            color = "#116E5B";
         }
         else
         {
             label = "文件";
             subtitle = $"{target.Owner}/{target.Repo}" + (string.IsNullOrWhiteSpace(target.Ref) ? "" : $" · {target.Ref}");
             glyph = "\uE7C3";
-            color = "#34C759";
+            color = "#116E5B";
         }
 
         SetHeader(glyph, label, fileName, subtitle, color);
@@ -360,7 +343,7 @@ public partial class MainWindow
             : Formats.FileNameFromUrl(target.OriginalUrl);
 
         var subtitle = $"{target.Owner}/{target.Repo}" + (string.IsNullOrWhiteSpace(target.Ref) ? "" : $" · {target.Ref}");
-        SetHeader("\uE8B7", "源码包", fileName, subtitle, "#FF9F0A");
+        SetHeader("\uE8B7", "源码包", fileName, subtitle, "#875B0E");
 
         var options = ChannelBuilder.ForFile(target, _settings.Mirrors);
         _singleChannels = options.Select(o => MakeChannel(o, fileName, null)).ToList();
@@ -378,7 +361,7 @@ public partial class MainWindow
 
         SetHeader("\uE896", "Release 附件", fileName,
             $"{target.Owner}/{target.Repo}",
-            "#007AFF", target.Tag);
+            "#3558C4", target.Tag);
 
         var options = ChannelBuilder.ForFile(target, _settings.Mirrors);
         var channels = options.Select(o => MakeChannel(o, fileName, null)).ToList();
@@ -435,7 +418,7 @@ public partial class MainWindow
     private void AnalyzeTree(GitHubTarget target)
     {
         var refName = string.IsNullOrWhiteSpace(target.Ref) ? "HEAD" : target.Ref!;
-        SetHeader("\uE8B7", "目录", $"{target.Owner}/{target.Repo}", refName, "#FF9F0A");
+        SetHeader("\uE8B7", "目录", $"{target.Owner}/{target.Repo}", refName, "#875B0E");
 
         var archive = ChannelBuilder.ArchiveFromRef(target.Owner, target.Repo, refName);
         var vm = BuildAssetVm(archive.DisplayName, "ZIP",
@@ -472,7 +455,7 @@ public partial class MainWindow
         var title = string.IsNullOrWhiteSpace(gist.Description) ? $"Gist {ShortId(target.GistId)}" : gist.Description!.Trim();
         SetHeader("\uE943", "Gist", title,
             $"{ownerLogin} · {files.Count} 个文件",
-            "#AF52DE");
+            "#6C50AE");
 
         var assets = new List<AssetViewModel>();
         foreach (var f in files)
@@ -526,7 +509,7 @@ public partial class MainWindow
         metaBits.Add("★ " + Formats.Count(repo.StargazersCount));
         metaBits.Add(repo.DefaultBranch);
         SetHeader("\uE774", "仓库", $"{target.Owner}/{target.Repo}",
-            string.Join(" · ", metaBits), "#1D1D1F");
+            string.Join(" · ", metaBits), "#252D32");
 
         if (relError != null)
             ShowNotice("Release 信息不可用，已提供源码与克隆");
@@ -589,7 +572,7 @@ public partial class MainWindow
         }
 
         SetHeader("\uE734", "Release", $"{target.Owner}/{target.Repo}", subtitle,
-            "#AF52DE", rel?.TagName ?? target.Tag);
+            "#6C50AE", rel?.TagName ?? target.Tag);
 
         if (notice != null) ShowNotice(notice);
         else if (rel != null && rel.Assets.Count == 0)

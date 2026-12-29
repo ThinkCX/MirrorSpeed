@@ -10,15 +10,15 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>MirrorSpeed</AssemblyName>
     <RootNamespace>MirrorSpeed</RootNamespace>
-    <Version>1.3.2</Version>
-    <FileVersion>1.3.2.0</FileVersion>
-    <AssemblyVersion>1.3.2.0</AssemblyVersion>
+    <Version>1.3.3</Version>
+    <FileVersion>1.3.3.0</FileVersion>
+    <AssemblyVersion>1.3.3.0</AssemblyVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>MirrorSpeed</Product>
     <AssemblyTitle>MirrorSpeed</AssemblyTitle>
     <Company>MirrorSpeed</Company>
     <Description>GitHub 链接加速下载助手</Description>
-    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\Assets\app.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
@@ -27,14 +27,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
-    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
     <!-- WPF 通过 app.manifest 配置 PerMonitorV2；WinForms 仅用于托盘图标，不参与 DPI 配置。 -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\icon256.png" />
-    <Resource Include="Assets\app.ico" />
+    <Resource Include="..\..\Assets\icon256.png" Link="Assets\icon256.png" />
+    <Resource Include="..\..\Assets\app.ico" Link="Assets\app.ico" />
   </ItemGroup>
 
   <!-- 仅托盘图标使用 WinForms 类型，其他代码继续使用 WPF 的隐式命名空间。 -->

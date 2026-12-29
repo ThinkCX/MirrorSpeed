@@ -9,10 +9,10 @@ public enum ChannelStatus { Unknown, Checking, Available, Failed }
 
 public sealed class ChannelViewModel : ObservableObject
 {
-    private static readonly Brush UnknownBrush = Freeze(Color.FromRgb(0x8E, 0x8E, 0x93));
-    private static readonly Brush CheckingBrush = Freeze(Color.FromRgb(0xFF, 0x9F, 0x0A));
-    private static readonly Brush AvailableBrush = Freeze(Color.FromRgb(0x34, 0xC7, 0x59));
-    private static readonly Brush FailedBrush = Freeze(Color.FromRgb(0xFF, 0x3B, 0x30));
+    private static readonly Brush UnknownBrush = Freeze(Color.FromRgb(0x59, 0x68, 0x6D));
+    private static readonly Brush CheckingBrush = Freeze(Color.FromRgb(0x8B, 0x58, 0x06));
+    private static readonly Brush AvailableBrush = Freeze(Color.FromRgb(0x11, 0x6E, 0x5B));
+    private static readonly Brush FailedBrush = Freeze(Color.FromRgb(0xA9, 0x2F, 0x2A));
 
     private ChannelStatus _status = ChannelStatus.Unknown;
     private long _elapsedMs;
@@ -33,6 +33,7 @@ public sealed class ChannelViewModel : ObservableObject
     public bool IsCommand => Option.Command != null;
     public string DisplayUrl => Option.Command ?? Option.Url;
     public string IconGlyph => IsDirect ? "\uE774" : Name == "jsDelivr" ? "\uE753" : "\uE896";
+    public Brush RouteBrush => RoutePalette.ForRoute(Name, IsDirect);
 
     /// <summary>下载时保存的文件名、预期大小与官方摘要（由界面层在分析完成后填入）。</summary>
     public string FileName { get; set; } = "";
@@ -155,6 +156,14 @@ public sealed class ChannelViewModel : ObservableObject
         _ => UnknownBrush
     };
 
+    public string StatusGlyph => Status switch
+    {
+        ChannelStatus.Checking => "↻",
+        ChannelStatus.Available => "●",
+        ChannelStatus.Failed => "×",
+        _ => "○"
+    };
+
     public Visibility CanTestVisibility => IsCommand ? Visibility.Collapsed : Visibility.Visible;
     public Visibility CanDownloadVisibility => IsCommand ? Visibility.Collapsed : Visibility.Visible;
     public Visibility FastestVisibility => IsFastest ? Visibility.Visible : Visibility.Collapsed;
@@ -192,6 +201,7 @@ public sealed class ChannelViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(StatusBrush));
+        OnPropertyChanged(nameof(StatusGlyph));
         OnPropertyChanged(nameof(StatusDetail));
     }
 

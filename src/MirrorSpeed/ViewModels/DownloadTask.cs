@@ -11,11 +11,11 @@ public enum VerificationState { Unknown, Verifying, Verified, Unverified, Failed
 
 public sealed class DownloadTask : ObservableObject
 {
-    private static readonly Brush QueuedBrush = Freeze(Color.FromRgb(0x8E, 0x8E, 0x93));
-    private static readonly Brush ActiveBrush = Freeze(Color.FromRgb(0x00, 0x7A, 0xFF));
-    private static readonly Brush SuccessBrush = Freeze(Color.FromRgb(0x34, 0xC7, 0x59));
-    private static readonly Brush DangerBrush = Freeze(Color.FromRgb(0xFF, 0x3B, 0x30));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(0xFF, 0x9F, 0x0A));
+    private static readonly Brush QueuedBrush = Freeze(Color.FromRgb(0x59, 0x68, 0x6D));
+    private static readonly Brush ActiveBrush = Freeze(Color.FromRgb(0xAE, 0x35, 0x27));
+    private static readonly Brush SuccessBrush = Freeze(Color.FromRgb(0x11, 0x6E, 0x5B));
+    private static readonly Brush DangerBrush = Freeze(Color.FromRgb(0xA9, 0x2F, 0x2A));
+    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(0x8B, 0x58, 0x06));
 
     private DownloadStatus _status = DownloadStatus.Queued;
     private string _statusText = "排队中";
@@ -102,8 +102,14 @@ public sealed class DownloadTask : ObservableObject
     public string CurrentChannel
     {
         get => _currentChannel;
-        set => SetProperty(ref _currentChannel, value);
+        set
+        {
+            if (SetProperty(ref _currentChannel, value))
+                OnPropertyChanged(nameof(RouteBrush));
+        }
     }
+
+    public Brush RouteBrush => RoutePalette.ForRoute(CurrentChannel, false);
 
     public string ErrorMessage
     {
@@ -152,6 +158,15 @@ public sealed class DownloadTask : ObservableObject
         VerificationState.Failed => DangerBrush,
         VerificationState.Verifying => ActiveBrush,
         _ => QueuedBrush
+    };
+
+    public string VerificationGlyph => VerificationState switch
+    {
+        VerificationState.Verified => "✓",
+        VerificationState.Verifying => "↻",
+        VerificationState.Unverified => "○",
+        VerificationState.Failed => "×",
+        _ => ""
     };
 
     public Brush StatusBrush => Status switch
@@ -224,6 +239,7 @@ public sealed class DownloadTask : ObservableObject
     {
         OnPropertyChanged(nameof(VerificationText));
         OnPropertyChanged(nameof(VerificationBrush));
+        OnPropertyChanged(nameof(VerificationGlyph));
         OnPropertyChanged(nameof(VerificationVisibility));
     }
 

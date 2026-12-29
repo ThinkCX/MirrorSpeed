@@ -1,5 +1,5 @@
 ﻿# Regenerates Assets/icon256.png and Assets/app.ico from Assets/icon-master.png
-# (1024x1024 source: geometric crawler emblem on a navy tile).
+# (1024x1024 source: paper mirror routes converging on a signal-lacquer pole in graphite).
 # app.ico uses the classic hybrid layout: 32bpp DIB frames for 16-128 px and a
 # PNG frame for 256 px, so Explorer, WPF, and NSIS all pick up the right icon.
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-icon.ps1

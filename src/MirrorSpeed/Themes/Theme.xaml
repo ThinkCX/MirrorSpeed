@@ -1,0 +1,752 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- =====================================================================
+         镜面调度台 · Mirror Dispatch Table
+         暖纸面承载信息，石墨仪器承载运行，镜银只标记流动。
+         ===================================================================== -->
+
+    <!-- Paper workspace -->
+    <SolidColorBrush x:Key="BgBrush" Color="#ECE8DD"/>
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#ECE8DD"/>
+    <SolidColorBrush x:Key="PaperRaisedBrush" Color="#F5F1E7"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#F5F1E7"/>
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#FBF8F0"/>
+    <SolidColorBrush x:Key="PaperInsetBrush" Color="#E2DDD0"/>
+    <SolidColorBrush x:Key="InsetBgBrush" Color="#E2DDD0"/>
+    <SolidColorBrush x:Key="SurfaceMutedBrush" Color="#E2DDD0"/>
+    <SolidColorBrush x:Key="DrawerBrush" Color="#F2EEE4"/>
+    <SolidColorBrush x:Key="SettingsDrawerBrush" Color="#F2EEE4"/>
+    <SolidColorBrush x:Key="HairlineBrush" Color="#C8C1B2"/>
+    <SolidColorBrush x:Key="BadgeBgBrush" Color="#DDD7C9"/>
+    <SolidColorBrush x:Key="ControlBrush" Color="#DFD9CC"/>
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#D4CDBF"/>
+    <SolidColorBrush x:Key="ControlPressedBrush" Color="#C5BEB0"/>
+    <SolidColorBrush x:Key="IconTileBrush" Color="#E2DDD0"/>
+    <SolidColorBrush x:Key="ScrimBrush" Color="#99111417"/>
+    <SolidColorBrush x:Key="NoticeBrush" Color="#F1E4C8"/>
+    <SolidColorBrush x:Key="NoticeBorderBrush" Color="#D4AE6A"/>
+
+    <!-- Document ink on paper -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#172025"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#3F4D51"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#586460"/>
+    <SolidColorBrush x:Key="PlaceholderBrush" Color="#6F7975"/>
+    <SolidColorBrush x:Key="InkBrush" Color="#172025"/>
+    <SolidColorBrush x:Key="IconMutedBrush" Color="#586460"/>
+
+    <!-- Graphite instrument rail and live wells -->
+    <SolidColorBrush x:Key="GraphiteBrush" Color="#171C20"/>
+    <SolidColorBrush x:Key="GraphiteDeepBrush" Color="#101518"/>
+    <SolidColorBrush x:Key="GraphiteRaisedBrush" Color="#252D32"/>
+    <SolidColorBrush x:Key="GraphiteLineBrush" Color="#364248"/>
+    <SolidColorBrush x:Key="RailBrush" Color="#171C20"/>
+    <SolidColorBrush x:Key="RailDeepBrush" Color="#101518"/>
+    <SolidColorBrush x:Key="RailRaisedBrush" Color="#252D32"/>
+    <SolidColorBrush x:Key="RailLineBrush" Color="#364248"/>
+    <SolidColorBrush x:Key="RailTextBrush" Color="#F3EFE5"/>
+    <SolidColorBrush x:Key="GraphiteTextBrush" Color="#F3EFE5"/>
+    <SolidColorBrush x:Key="RailMutedBrush" Color="#AAB5B5"/>
+    <SolidColorBrush x:Key="GraphiteMutedBrush" Color="#AAB5B5"/>
+    <SolidColorBrush x:Key="RailDimBrush" Color="#778588"/>
+    <SolidColorBrush x:Key="RailActiveBrush" Color="#332E2A"/>
+    <SolidColorBrush x:Key="RailSignalBrush" Color="#FF8068"/>
+    <SolidColorBrush x:Key="SearchPlaceholderBrush" Color="#879598"/>
+    <SolidColorBrush x:Key="SearchSelectionBrush" Color="#6B4B45"/>
+
+    <!-- Signal lacquer and verification inks -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#AE3527"/>
+    <SolidColorBrush x:Key="AccentBlueBrush" Color="#AE3527"/>
+    <SolidColorBrush x:Key="AccentBlueHoverBrush" Color="#D04A39"/>
+    <SolidColorBrush x:Key="AccentBluePressedBrush" Color="#A83226"/>
+    <SolidColorBrush x:Key="SignalBrush" Color="#C44232"/>
+    <SolidColorBrush x:Key="SignalBrightBrush" Color="#D94E3B"/>
+    <SolidColorBrush x:Key="AccentGreenBrush" Color="#116E5B"/>
+    <SolidColorBrush x:Key="AccentAmberBrush" Color="#8B5806"/>
+    <SolidColorBrush x:Key="AccentVioletBrush" Color="#6C50AE"/>
+    <SolidColorBrush x:Key="AccentRedBrush" Color="#B9302A"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#116E5B"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#8B5806"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#A92F2A"/>
+
+    <SolidColorBrush x:Key="AccentTintBrush" Color="#F1D9D0"/>
+    <SolidColorBrush x:Key="AccentTintStrongBrush" Color="#EBC7BB"/>
+    <SolidColorBrush x:Key="AccentFocusBorderBrush" Color="#C44232"/>
+    <SolidColorBrush x:Key="AccentFocusHaloBrush" Color="#33C44232"/>
+    <SolidColorBrush x:Key="AccentGreenTintBrush" Color="#D4E7DD"/>
+    <SolidColorBrush x:Key="AccentAmberTintBrush" Color="#F1E2C3"/>
+    <SolidColorBrush x:Key="AccentVioletTintBrush" Color="#E4DEEE"/>
+    <SolidColorBrush x:Key="AccentRedTintBrush" Color="#F0D4CE"/>
+    <SolidColorBrush x:Key="NeutralTintBrush" Color="#DDD7C9"/>
+    <SolidColorBrush x:Key="SuccessTintBrush" Color="#D4E7DD"/>
+    <SolidColorBrush x:Key="WarningTintBrush" Color="#F1E2C3"/>
+    <SolidColorBrush x:Key="DangerTintBrush" Color="#F0D4CE"/>
+
+    <!-- Route identity colours (categorical, never the only state cue) -->
+    <SolidColorBrush x:Key="RouteBlueBrush" Color="#3558C4"/>
+    <SolidColorBrush x:Key="RouteTealBrush" Color="#006E75"/>
+    <SolidColorBrush x:Key="RouteOchreBrush" Color="#875B0E"/>
+    <SolidColorBrush x:Key="RouteVioletBrush" Color="#6C50AE"/>
+    <SolidColorBrush x:Key="RouteBerryBrush" Color="#9B4D7A"/>
+    <SolidColorBrush x:Key="RouteOliveBrush" Color="#557636"/>
+    <SolidColorBrush x:Key="RouteDenimBrush" Color="#2C6E9F"/>
+    <SolidColorBrush x:Key="RouteSlateBrush" Color="#59656D"/>
+
+    <!-- Legacy keys retained for code-behind compatibility -->
+    <SolidColorBrush x:Key="ToastBackgroundBrush" Color="#F2171C20"/>
+    <SolidColorBrush x:Key="ToastBorderBrush" Color="#FF526067"/>
+    <SolidColorBrush x:Key="ToastTextBrush" Color="#F3EFE5"/>
+    <SolidColorBrush x:Key="PrimaryGradientBrush" Color="#BE3D2E"/>
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#D04A39"/>
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#A83226"/>
+    <SolidColorBrush x:Key="InsetBorderBrush" Color="#C8C1B2"/>
+    <SolidColorBrush x:Key="RaisedEdgeBrush" Color="#C8C1B2"/>
+    <SolidColorBrush x:Key="PillEdgeBrush" Color="#C8C1B2"/>
+
+    <!-- Mercury is a material, not a text colour. -->
+    <LinearGradientBrush x:Key="MercuryBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#F9FBFA" Offset="0"/>
+        <GradientStop Color="#A8B7BD" Offset="0.48"/>
+        <GradientStop Color="#EDF3F3" Offset="0.72"/>
+        <GradientStop Color="#8F9FA6" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ProgressGradientBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#D7E0E2" Offset="0"/>
+        <GradientStop Color="#F7FAFA" Offset="0.5"/>
+        <GradientStop Color="#9EADB3" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Typography: station sign, record text, instrument readout -->
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">Bahnschrift, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="SignFont">Bahnschrift, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <FontFamily x:Key="SymbolFont">Segoe UI Symbol, Microsoft YaHei UI</FontFamily>
+
+    <SolidColorBrush x:Key="FocusRingOnPaperBrush" Color="#C44232"/>
+    <SolidColorBrush x:Key="FocusRingOnDarkBrush" Color="#FF8B73"/>
+
+    <!-- ===================== Scrollbars / Progress ===================== -->
+    <Style x:Key="SlimScrollBar" TargetType="ScrollBar">
+        <Setter Property="Width" Value="7"/>
+        <Setter Property="MinWidth" Value="7"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="Transparent">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" Background="Transparent"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb MinHeight="30">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="tb" Background="#80929A" CornerRadius="3" Margin="1,0"/>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="tb" Property="Background" Value="#667980"/>
+                                                </Trigger>
+                                                <Trigger Property="IsDragging" Value="True">
+                                                    <Setter TargetName="tb" Property="Background" Value="#44585F"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" Background="Transparent"/>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBar}"/>
+
+    <Style x:Key="SlimProgress" TargetType="ProgressBar">
+        <Setter Property="Height" Value="10"/>
+        <Setter Property="Background" Value="{StaticResource GraphiteLineBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource RouteSlateBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid Height="10" ClipToBounds="False">
+                        <Border x:Name="PART_Track" Height="4" Margin="0,3"
+                                Background="{TemplateBinding Background}" CornerRadius="2" VerticalAlignment="Center"/>
+                        <Border x:Name="PART_Indicator" Height="4" Margin="0,3"
+                                Background="{TemplateBinding Foreground}" CornerRadius="2"
+                                HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <Ellipse Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                     Margin="0,0,-4,0" Fill="{StaticResource MercuryBrush}"
+                                     Stroke="#F7FAFA" StrokeThickness="0.8"/>
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Machined action blocks ===================== -->
+    <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="Foreground" Value="#FFF9EF"/>
+        <Setter Property="FontFamily" Value="{StaticResource SignFont}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="21,10"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="#8E2B21"/>
+        <Setter Property="Background" Value="{StaticResource SignalBrush}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="lip" Background="{StaticResource PrimaryPressedBrush}" CornerRadius="6" Margin="0,2,0,0"/>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}" Margin="0,0,0,2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="8" Margin="-3" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource SignalBrightBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource PrimaryPressedBrush}"/>
+                            <Setter TargetName="bd" Property="Margin" Value="0,2,0,0"/>
+                            <Setter TargetName="lip" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
+                            <Setter TargetName="lip" Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PrimarySmallButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Padding" Value="14,7"/>
+    </Style>
+
+    <Style x:Key="GhostButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="16,9"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="{StaticResource PaperRaisedBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="lip" Background="{StaticResource ControlPressedBrush}" CornerRadius="6" Margin="0,2,0,0"/>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}" Margin="0,0,0,2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="8" Margin="-3" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource GraphiteLineBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+                            <Setter TargetName="bd" Property="Margin" Value="0,2,0,0"/>
+                            <Setter TargetName="lip" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.42"/>
+                            <Setter TargetName="lip" Property="Opacity" Value="0.42"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SmallGhostButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="Padding" Value="12,7"/>
+    </Style>
+
+    <Style x:Key="IconButton" TargetType="Button">
+        <Setter Property="Width" Value="36"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="8" Margin="-3" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource ControlBrush}"/>
+                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="bd" Property="Opacity" Value="0.35"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SmallIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="FontSize" Value="11.5"/>
+    </Style>
+
+    <Style x:Key="GraphiteIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+        <Setter Property="Foreground" Value="{StaticResource GraphiteTextBrush}"/>
+    </Style>
+
+    <!-- ===================== Instrument rail ===================== -->
+    <Style x:Key="TitleBarButton" TargetType="Button">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Foreground" Value="{StaticResource RailMutedBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="8" Margin="-3" BorderBrush="{StaticResource FocusRingOnDarkBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource RailRaisedBrush}"/>
+                            <Setter Property="Foreground" Value="{StaticResource RailTextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource GraphiteLineBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="CloseTitleButton" TargetType="Button" BasedOn="{StaticResource TitleBarButton}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource AccentRedBrush}"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="#8D2621"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="TitleActionButton" TargetType="Button">
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Padding" Value="11,0"/>
+        <Setter Property="Foreground" Value="{StaticResource RailMutedBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="8" Margin="-3" BorderBrush="{StaticResource FocusRingOnDarkBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource RailRaisedBrush}"/>
+                            <Setter Property="Foreground" Value="{StaticResource RailTextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource GraphiteLineBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ChannelPillButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="Margin" Value="0,0,8,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="{StaticResource PaperRaisedBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="6" Margin="-3" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource GraphiteLineBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="HistoryChipButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Padding" Value="11,6"/>
+        <Setter Property="Margin" Value="0,0,8,7"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Background" Value="{StaticResource PaperRaisedBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="5" Margin="-3" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource GraphiteLineBrush}"/>
+                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Inputs ===================== -->
+    <Style x:Key="SearchTextBox" TargetType="TextBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{StaticResource RailTextBrush}"/>
+        <Setter Property="CaretBrush" Value="{StaticResource RailSignalBrush}"/>
+        <Setter Property="SelectionBrush" Value="{StaticResource SearchSelectionBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+        <Setter Property="FontSize" Value="14.5"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border Background="Transparent">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="Center" Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="InputTextBox" TargetType="TextBox">
+        <Setter Property="Background" Value="{StaticResource PaperRaisedBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}"/>
+        <Setter Property="SelectionBrush" Value="{StaticResource AccentTintStrongBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Padding" Value="11,8"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <Border x:Name="focusRing" CornerRadius="7" Margin="-3" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource AccentFocusBorderBrush}"/>
+                            <Setter TargetName="bd" Property="Background" Value="{StaticResource PaperRaisedBrush}"/>
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Mechanical latches ===================== -->
+    <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent">
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="46" Height="25" VerticalAlignment="Center">
+                                <Border x:Name="track" CornerRadius="4" Background="{StaticResource ControlPressedBrush}"
+                                        BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"/>
+                                <Border x:Name="thumb" Width="19" Height="18" CornerRadius="2"
+                                        Background="{StaticResource PaperRaisedBrush}" BorderBrush="{StaticResource GraphiteLineBrush}"
+                                        BorderThickness="1" HorizontalAlignment="Left" Margin="2,0,0,0"/>
+                            </Grid>
+                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </StackPanel>
+                        <Border x:Name="focusRing" CornerRadius="6" Margin="-4" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="track" Property="Background" Value="{StaticResource ControlHoverBrush}"/>
+                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="track" Property="Background" Value="{StaticResource SignalBrush}"/>
+                            <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource PrimaryPressedBrush}"/>
+                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                            <Setter TargetName="thumb" Property="HorizontalAlignment" Value="Right"/>
+                            <Setter TargetName="thumb" Property="Margin" Value="0,0,2,0"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MiniCheckBox" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,14,7"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent">
+                        <StackPanel Orientation="Horizontal">
+                            <Border x:Name="box" Width="18" Height="18" CornerRadius="2" Background="{StaticResource PaperRaisedBrush}"
+                                    BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="check" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="9"
+                                           Foreground="#FFF9EF" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Border x:Name="focusRing" CornerRadius="5" Margin="-4" BorderBrush="{StaticResource FocusRingOnPaperBrush}"
+                                BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource AccentFocusBorderBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="box" Property="Background" Value="{StaticResource SignalBrush}"/>
+                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource PrimaryPressedBrush}"/>
+                            <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="focusRing" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Tooltip ===================== -->
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource GraphiteBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource GraphiteTextBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource GraphiteLineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="HasDropShadow" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4"
+                            Padding="{TemplateBinding Padding}" MaxWidth="430">
+                        <ContentPresenter/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===================== Stamps, labels and reusable bays ===================== -->
+    <Style x:Key="Badge" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource BadgeBgBrush}"/>
+        <Setter Property="CornerRadius" Value="3"/>
+        <Setter Property="Padding" Value="8,2"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="BadgeOutline" TargetType="Border" BasedOn="{StaticResource Badge}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="{StaticResource GraphiteLineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="7,1"/>
+    </Style>
+
+    <Style x:Key="BadgeText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+    </Style>
+
+    <Style x:Key="RowTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+    </Style>
+
+    <Style x:Key="SmallMuted" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+    </Style>
+
+    <Style x:Key="SectionLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource SignFont}"/>
+    </Style>
+
+    <Style x:Key="PaperBay" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource PaperRaisedBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="16,14"/>
+    </Style>
+
+    <Style x:Key="PaperInsetBay" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource PaperInsetBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Padding" Value="14,13"/>
+    </Style>
+
+</ResourceDictionary>

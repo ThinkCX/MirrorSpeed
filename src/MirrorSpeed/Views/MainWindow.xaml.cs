@@ -180,8 +180,8 @@ public partial class MainWindow : Window
         if (!_introPlayed)
         {
             _introPlayed = true;
-            if (HomeMark.Visibility == Visibility.Visible) AnimateIn(HomeMark, 0, 16, 560);
-            AnimateIn(SearchPanelWrap, 85, 16, 540);
+            if (HomeMark.Visibility == Visibility.Visible) AnimateIn(HomeMark, 0, 10, 300);
+            AnimateIn(SearchPanelWrap, 55, 10, 280);
         }
         Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -320,14 +320,14 @@ public partial class MainWindow : Window
 
             var (glyph, color) = kind switch
             {
-                ToastKind.Success => ("\uE73E", Color.FromRgb(0x30, 0xD1, 0x58)),
-                ToastKind.Error => ("\uE783", Color.FromRgb(0xFF, 0x45, 0x3A)),
-                _ => ("\uE946", Color.FromRgb(0x64, 0xD2, 0xFF))
+                ToastKind.Success => ("\uE73E", Color.FromRgb(0x62, 0xD2, 0xB2)),
+                ToastKind.Error => ("\uE783", Color.FromRgb(0xFF, 0x92, 0x88)),
+                _ => ("\uE946", Color.FromRgb(0xFF, 0x80, 0x68))
             };
             var iconBrush = new SolidColorBrush(color);
             iconBrush.Freeze();
 
-            var panel = new StackPanel { Orientation = Orientation.Horizontal };
+            var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(13, 0, 0, 0) };
             panel.Children.Add(new TextBlock
             {
                 Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 12.5,
@@ -339,25 +339,26 @@ public partial class MainWindow : Window
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 360, VerticalAlignment = VerticalAlignment.Center
             });
 
-            var shadow = new System.Windows.Media.Effects.DropShadowEffect
+            var stripe = new Border
             {
-                Color = Color.FromRgb(0x1D, 0x1D, 0x1F),
-                BlurRadius = 30,
-                ShadowDepth = 8,
-                Direction = 270,
-                Opacity = 0.28
+                Width = 4,
+                Background = iconBrush,
+                CornerRadius = new CornerRadius(3, 0, 0, 3),
+                HorizontalAlignment = HorizontalAlignment.Left
             };
+            var content = new Grid();
+            content.Children.Add(stripe);
+            content.Children.Add(panel);
             var border = new Border
             {
                 Background = Res("ToastBackgroundBrush"),
                 BorderBrush = Res("ToastBorderBrush"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(19),
-                Padding = new Thickness(14, 10, 17, 10),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(0, 9, 16, 9),
                 Margin = new Thickness(0, 0, 0, 10),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Child = panel,
-                Effect = shadow,
+                Child = content,
                 RenderTransform = new TranslateTransform(0, -12),
                 Opacity = 0
             };
@@ -457,8 +458,16 @@ public partial class MainWindow : Window
         LoadingDetail.Text = detail;
         LoadingCard.Visibility = Visibility.Visible;
         AnimateIn(LoadingCard, 0, 10, 360);
-        SpinnerRotate.BeginAnimation(RotateTransform.AngleProperty,
-            new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.95)) { RepeatBehavior = RepeatBehavior.Forever });
+        if (MotionEnabled)
+        {
+            SpinnerRotate.BeginAnimation(RotateTransform.AngleProperty,
+                new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.15)) { RepeatBehavior = RepeatBehavior.Forever });
+        }
+        else
+        {
+            SpinnerRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+            SpinnerRotate.Angle = 0;
+        }
     }
 
     private void HideLoading()
@@ -525,8 +534,14 @@ public partial class MainWindow : Window
     {
         _homeMode = home;
         HomeMark.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
-        ContentPanel.VerticalAlignment = home ? VerticalAlignment.Center : VerticalAlignment.Top;
-        ContentPanel.Margin = home ? new Thickness(0, 2, 0, 40) : new Thickness(0, 10, 0, 40);
+        ContentPanel.VerticalAlignment = VerticalAlignment.Top;
+        ContentPanel.Margin = home ? new Thickness(0, 48, 0, 44) : new Thickness(0, 20, 0, 44);
+        SearchMetaText.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
+        SearchPanelWrap.Padding = home ? new Thickness(11, 10, 11, 10) : new Thickness(11, 7, 11, 7);
+        SearchBox.Height = home ? 46 : 42;
+        PasteButton.Width = home ? 42 : 38;
+        PasteButton.Height = home ? 42 : 38;
+        ParseButton.Padding = home ? new Thickness(19, 10, 19, 10) : new Thickness(19, 8, 19, 8);
         if (home)
         {
             ResultPanel.Visibility = Visibility.Collapsed;

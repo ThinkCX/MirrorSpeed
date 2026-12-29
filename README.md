@@ -37,19 +37,42 @@ MirrorSpeed 是一个 Windows 桌面端 GitHub 链接下载与访问工具（WPF
 - 发布包未做代码签名，首次运行可能触发 SmartScreen 提示。
 - 镜像清单未做离线数字签名。
 
+## 仓库结构
+
+```text
+MirrorSpeed/
+├─ MirrorSpeed.sln
+├─ src/MirrorSpeed/              WPF 主工程
+│  ├─ Controls/                 可复用控件
+│  ├─ Models/                   数据模型
+│  ├─ Platform/                 浏览器、托盘等平台适配
+│  ├─ Services/                 下载、探测、更新与 Hosts
+│  ├─ Themes/                   主题与控件模板
+│  ├─ ViewModels/               展示模型
+│  ├─ Views/                    MainWindow 与按职责拆分的代码后置
+│  ├─ App.xaml(.cs)
+│  └─ MirrorSpeed.csproj
+├─ tests/MirrorSpeed.Tests/      离线回归与性能测试
+├─ Assets/                       图标与在线镜像清单（保持稳定原始 URL）
+├─ installer/                    NSIS 安装脚本与向导图
+├─ tools/                        图标生成脚本
+├─ dist/                         本地发布输出（Git 忽略）
+└─ .github/workflows/
+```
+
 ## 构建
 
 需要 .NET 9 SDK；生成安装包需要 NSIS 3。
 
 ```powershell
-# 构建
-dotnet build MirrorSpeed.csproj -c Release
+# 构建整个解决方案
+dotnet build MirrorSpeed.sln -c Release
 
 # 运行离线测试
 dotnet run --project tests\MirrorSpeed.Tests\MirrorSpeed.Tests.csproj -c Release
 
 # 发布绿色版
-dotnet publish MirrorSpeed.csproj -c Release -r win-x64 --self-contained true `
+dotnet publish src\MirrorSpeed\MirrorSpeed.csproj -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
   -p:EnableCompressionInSingleFile=true -o dist
 
